@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import type { TuckStyle } from "../../features/appearance/types";
 
-// Longer than the 560ms opening spring (IslandShell.css), so the class outlives the motion it carries.
-const UNTUCK_MORPH_MS = 600;
+// Longer than the 680ms opening spring (IslandShell.css), so the class outlives the motion it carries.
+const UNTUCK_MORPH_MS = 720;
 
 /**
  * The class that shapes a line or hidden tuck (IslandTuckStyle.css). A transition plays with the

@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
+import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
+import { SettingsRow } from "../../components/settings/SettingsRow";
 import { SettingsToggleRow } from "../../components/settings/SettingsToggleRow";
 import { AgentAlertSettings } from "../../features/agent-status/AgentAlertSettings";
 import { AgentHooksNotice } from "../../features/agent-status/AgentHooksNotice";
@@ -10,7 +13,7 @@ import { NATIVE_AGENTS, useNativeAgents } from "../../features/agent-status/nati
 import { AGENT_PROVIDER_LABELS } from "../../features/agent-status/status";
 import { PluginIcon } from "../../features/plugins/PluginIcon";
 import type { NativePluginId } from "../../features/plugins/native/catalog";
-import type { IslandSettings } from "../../features/appearance/types";
+import type { AgentQuotaSource, IslandSettings } from "../../features/appearance/types";
 import { useTranslation } from "../../i18n";
 import { ModuleSwitchSection } from "./ModuleSwitchSection";
 import { AgentSessionListSettings } from "./AgentSessionListSettings";
@@ -33,6 +36,18 @@ export function AgentSettingsPage({
 }) {
   const t = useTranslation();
   const native = useNativeAgents(settings);
+  // Vibe Island fork: tools that are switched off stay out of sight until asked for.
+  const [moreTools, setMoreTools] = useState(false);
+  const builtIn = {
+    codex: settings.agentShowCodex, dsh: settings.agentShowDsh, workbuddy: settings.agentShowWorkbuddy,
+  } as const;
+  const listed = (source: keyof typeof builtIn) => moreTools || builtIn[source];
+  const hiddenTools = !moreTools && Object.values(builtIn).some((shown) => !shown);
+  // Plugin rings need their plugin; a built-in tool's ring shows with its row, or while it is still checked.
+  const offered = (source: AgentQuotaSource) => {
+    if (source === "kimiCode" || source === "zcode" || source === "antigravity" || source === "relay") return native[source];
+    return source === "claudeCode" || listed(source) || settings.agentQuotaSources.includes(source);
+  };
   /** An installed Agent plugin's own group: its switch and whatever else it needs set. */
   const agentPluginGroup = (id: NativePluginId) => {
     const agent = NATIVE_AGENTS.find((item) => item.id === id);
@@ -61,22 +76,23 @@ export function AgentSettingsPage({
           checked={settings.agentShowClaudeCode}
           onChange={(agentShowClaudeCode) => onSettingsChange({ ...settings, agentShowClaudeCode })}
         />
-        <SettingsToggleRow
+        {listed("codex") && <SettingsToggleRow
           title={t.settings.agent.sources.codex}
           description={t.settings.agent.sources.codexHint}
           checked={settings.agentShowCodex}
           onChange={(agentShowCodex) => onSettingsChange({ ...settings, agentShowCodex })}
-        />
-        <SettingsToggleRow title={t.settings.agent.sources.dsh} description={t.settings.agent.sources.dshHint} checked={settings.agentShowDsh} onChange={(agentShowDsh) => onSettingsChange({ ...settings, agentShowDsh })} />
-        <SettingsToggleRow
+        />}
+        {listed("dsh") && <SettingsToggleRow title={t.settings.agent.sources.dsh} description={t.settings.agent.sources.dshHint} checked={settings.agentShowDsh} onChange={(agentShowDsh) => onSettingsChange({ ...settings, agentShowDsh })} />}
+        {listed("workbuddy") && <SettingsToggleRow
           title={t.settings.agent.sources.workbuddy}
           description={t.settings.agent.sources.workbuddyHint}
           checked={settings.agentShowWorkbuddy}
           onChange={(agentShowWorkbuddy) => onSettingsChange({ ...settings, agentShowWorkbuddy })}
-        />
+        />}
         {settings.agentShowWorkbuddy && <WorkbuddySignInRow polling={settings.agentStatusEnabled && settings.agentQuotaSources.includes("workbuddy")} />}
+        {hiddenTools && <SettingsRow title={<SettingsLinkButton onClick={() => setMoreTools(true)}>{t.settings.agent.sources.more}</SettingsLinkButton>} />}
       </SettingsGroup>
-      <AgentQuotaSettings sources={settings.agentQuotaSources} offered={(source) => source === "kimiCode" || source === "zcode" || source === "antigravity" || source === "relay" ? native[source] : true}
+      <AgentQuotaSettings sources={settings.agentQuotaSources} offered={offered}
         onChange={(agentQuotaSources) => onSettingsChange({ ...settings, agentQuotaSources })} />
       <SettingsGroup title={t.settings.agent.sessionTitleSection}>
         <SettingsToggleRow

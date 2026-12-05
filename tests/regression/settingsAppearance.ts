@@ -78,16 +78,17 @@ async function checkColorInputs(check: (condition: unknown, message: string) => 
     for (const key of ["Enter", "Escape"]) document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
     check(windowKeys.join() === "Enter,Escape", "The native window listener receives unhandled Enter and Escape");
     windowKeys.length = 0;
-    await edit("#2f2f37", "Enter");
-    check(saved() === "#2F2F37", "Enter saves a hex value in uppercase");
+    // Vibe Island fork: fly-island's old grey (#2F2F37) now reads as "never chosen" and draws black (theme.ts).
+    await edit("#3a3a44", "Enter");
+    check(saved() === "#3A3A44", "Enter saves a hex value in uppercase");
     await edit("123456", "Escape");
-    check(saved() === "#2F2F37", "Escape cancels a hex edit");
+    check(saved() === "#3A3A44", "Escape cancels a hex edit");
     check(windowKeys.length === 0, "React color input stops Enter and Escape before the native window listener can collapse the island");
   } finally {
     window.removeEventListener("keydown", onWindowKey);
   }
   await edit("not a color", "Enter");
-  check(saved() === "#2F2F37" && element(".appearance-hex").textContent === "#2F2F37", "Invalid hex input silently rolls back");
+  check(saved() === "#3A3A44" && element(".appearance-hex").textContent === "#3A3A44", "Invalid hex input silently rolls back");
   await edit("123456", "Enter");
   // The in-page picker (2026-11-18): dragging on the square reports colours as it goes, before the pointer is let go.
   const swatches = [...document.querySelectorAll<HTMLButtonElement>(".settings-color__swatch")];

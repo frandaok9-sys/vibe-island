@@ -30,12 +30,13 @@ export function useIslandNotices(settings: IslandSettings, { mode, isTucked, qui
   const telegram = useTelegramNotifications(canPreviewMessages, previewSeconds, true);
   // Kept while the cursor is on it, and counted as showing, so the island neither opens under the
   // cursor nor slides back mid-read; not in game mode, where clicks pass through it.
-  useNotificationCapture();
-  const latest = useLatestPreview(qqNotifications, wechatReminders, pluginPreview, qqMail, office.preview, telegram.preview);
+  const capturePreview = useNotificationCapture(canPreviewMessages, previewSeconds);
+  const latest = useLatestPreview(qqNotifications, wechatReminders, pluginPreview, qqMail, office.preview, telegram.preview, capturePreview);
   const preview = useHeldPreview(latest, !quiet, (held) =>
     held.source !== "telegram" || telegram.snapshot.items.some(({ id }) => id === held.telegramId));
   const hasMessagePreview = Boolean(
-    qqNotifications.preview || wechatReminders.preview || qqMail.preview || pluginPreview || office.preview || telegram.preview || preview,
+    qqNotifications.preview || wechatReminders.preview || qqMail.preview || pluginPreview || office.preview || telegram.preview
+      || capturePreview || preview,
   );
   return { qqNotifications, wechatReminders, qqMail, telegram, preview, hasMessagePreview };
 }
@@ -51,6 +52,7 @@ export function useLatestPreview(
   qqMail: MailController,
   officePreview: MessagePreview | null = null,
   telegramPreview: MessagePreview | null = null,
+  capturePreview: MessagePreview | null = null,
 ): MessagePreview | null {
   const [latestPreviewAt, setLatestPreviewAt] = useState(0);
   const qqPreview = qqNotifications.preview;
@@ -60,6 +62,7 @@ export function useLatestPreview(
     pluginPreview,
     officePreview,
     telegramPreview,
+    capturePreview,
     qqMail.preview ? { source: "qqMail", title: qqMail.preview.sender, body: qqMail.preview.subject, detail: qqMail.previewContent,
       detailLoading: qqMail.previewContentLoading, detailError: qqMail.previewContentError,
       otpCode: qqMail.preview.otpCode, receivedAt: qqMail.previewReceivedAt ?? 0 } : null,

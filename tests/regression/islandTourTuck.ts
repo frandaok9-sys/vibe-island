@@ -27,7 +27,7 @@ export async function checkTuckMorph({ tuckStyle, island, check, settle, interac
   const morphs = tuckStyle !== "edge";
   const expandedWidth = Number.parseFloat(getComputedStyle(island()).width);
   await (morphs ? clickLive : click)('[aria-label="收起到屏幕顶部"]');
-  checkShapeMotion(0.38);
+  checkShapeMotion(0.44);
   check(interaction().isTucked === true, "贴边收起请求保留位置动画");
   if (!morphs) {
     check(interaction().tuckStyle === "edge" && island().classList.contains("island--tuck-edge")
@@ -75,7 +75,7 @@ export async function checkTuckMorph({ tuckStyle, island, check, settle, interac
     ? Number.parseFloat(mid.height) > 5 * scale + 2 && island().classList.contains("island--untuck-line") && mid.transform === "none"
     : Number.parseFloat(mid.opacity) > 0.02 && Number.parseFloat(mid.opacity) < 0.98 && island().classList.contains("island--untuck-hidden"),
   `贴边样式 ${tuckStyle}：从边缘出来的中途在变形，不是闪现（${mid.height} / ${mid.opacity} / ${mid.transform}）`);
-  await settle(600);
+  await settle(700);
   await measured;
   check(samples.length >= 3 && samples.every((y, i) => i === 0 || y >= samples[i - 1] - 0.01),
     `贴边样式 ${tuckStyle}：逐帧顶边不向上（${samples.length} 帧，y=${Math.min(...samples).toFixed(2)}…${Math.max(...samples).toFixed(2)}）`);

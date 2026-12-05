@@ -146,8 +146,8 @@ const click = async (selector: string) => {
   const element = document.querySelector<HTMLElement>(selector);
   if (!element) throw new Error(`Missing ${selector}`);
   await act(async () => { element.click(); });
-  // The island's height and radius animate for 560ms; measure once they have settled.
-  await settle(700);
+  // The island's height and radius animate for 60 + 680ms; measure once they have settled (fly-island kept 140ms spare).
+  await settle(880);
 };
 
 const checkShapeMotion = (expectedSeconds: number) => checkIslandShapeMotion(expectedSeconds, interaction, check);
@@ -207,7 +207,7 @@ if (query.has("shoulderSweep") || query.has("shapePerf")) {
     const collapsed = island().getBoundingClientRect();
     const collapsedRadius = Number.parseFloat(getComputedStyle(island()).borderBottomLeftRadius);
     const expectedHeight = customNotch ? 32 : 38;
-    checkShapeMotion(0.38);
+    checkShapeMotion(0.44);
     checkCollapsedShape(query.has("capsule"), { island: island(), expectedHeight, interaction, check });
     if (query.has("classicShoulders")) checkClassicShoulders(check);
     const bar = document.querySelector<HTMLElement>(".island__collapsed")!;
@@ -232,12 +232,12 @@ if (query.has("shoulderSweep") || query.has("shapePerf")) {
       check(document.querySelector(".dot-button--todo .island-update-dot") && document.querySelector(".todo-update-dot"),
         "进入待办后入口红点和更新按钮红点都保留，直到安装");
     }
-    checkShapeMotion(0.56);
+    checkShapeMotion(0.68);
     if (query.has("theme") || query.has("bg")) checkTone(check, query.get("theme") === "light" || (query.get("bg") ?? "").toUpperCase() === "FFFFFF");
     if (query.get("material") && query.get("material") !== "classic") checkMaterial(check, query.get("material")!); if (query.has("glassBackdrop")) checkGlassShoulders(check);
     const panelMotion = getComputedStyle(panel());
-    check(panelMotion.transitionProperty === "opacity, transform" && panelMotion.transitionDuration === "0.24s, 0.42s"
-      && panelMotion.transitionDelay === "0.12s, 0.08s", "展开面板完整淡入，保留原时长与延迟");
+    check(panelMotion.transitionProperty === "opacity, transform, filter" && panelMotion.transitionDuration === "0.24s, 0.42s, 0.24s"
+      && panelMotion.transitionDelay === "0.17s, 0.13s, 0.17s" && panelMotion.filter === "none", "展开面板完整淡入并从模糊中清晰，最终不留滤镜");
     check(Number.parseFloat(getComputedStyle(island()).borderBottomLeftRadius) > collapsedRadius, "展开后的圆角比收起时更大");
     await checkTuckMorph({ tuckStyle, island, check, settle, interaction: () => interaction, click, checkShapeMotion });
     check(interaction.isTucked === false && interaction.animatePosition === true, "从贴边滑出请求保留位置动画");
@@ -277,7 +277,7 @@ if (query.has("shoulderSweep") || query.has("shapePerf")) {
     await act(async () => { document.querySelector<HTMLElement>(".dot-button--shelf")!.click(); });
     check(document.querySelector<HTMLElement>(".island__content")!.getAnimations().some((animation) =>
       animation.effect?.getTiming().duration === 220), "翻页保留 220ms 面板淡入动画");
-    await settle(700);
+    await settle(820);
     // Short capsules have a stable hit area; only the coloured shape rises and grows.
     const dots = [...document.querySelectorAll<HTMLElement>(".dot-button")];
     check(dots.every((dot) => dot.offsetWidth === 24 && dot.offsetHeight === 34 && !dot.textContent && dot.dataset.tip
@@ -372,7 +372,7 @@ if (query.has("shoulderSweep") || query.has("shapePerf")) {
     await act(async () => { lockSwitch().click(); });
     check(interaction.positionLocked === true, "锁定位置同步到原生窗口");
     await click(".island__collapse-target");
-    checkShapeMotion(0.38);
+    checkShapeMotion(0.44);
     await dragIslandFrom(".island__open-button");
     await dragIslandFrom(".island__open-button", true);
     check(windowDrags.length === 0 && (query.has("capsule") || !island().classList.contains("island--detached")), "锁定后普通拖动和 Ctrl 拖动都不会移动或改变小岛的贴顶状态");

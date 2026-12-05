@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-export type AppRule = { appId: string; capture: boolean; captureSound?: string; keywords: string[] };
+/** `only` (Vibe Island fork): when it names anything, only notices mentioning one of its words are kept. */
+export type AppRule = { appId: string; capture: boolean; captureSound?: string; keywords: string[]; only?: string[] };
 export type CaptureConfig = { enabled: boolean; captureSound?: string; apps: AppRule[] };
 export type Captured = { id: string; appId: string; title: string; body: string; createdAt: number; filtered: boolean };
 export const NOTIFICATION_CAPTURE_EVENT = "notification-capture-changed";

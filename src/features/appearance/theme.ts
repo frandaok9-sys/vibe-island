@@ -10,10 +10,11 @@ export const COLOR_SCHEMES = ["dark", "light", "system"] as const satisfies read
 
 /**
  * Each scheme's island colours. A colour the user never changed (it equals one of these) follows
- * the scheme; one they picked stays theirs in every scheme. Dark is the island's original palette.
+ * the scheme; one they picked stays theirs in every scheme. Dark is pure black in the Vibe Island
+ * fork (2026-12-05), like a notch: the island reads as part of the screen's edge.
  */
 export const SCHEME_COLORS: Record<ResolvedScheme, ColorPalette> = {
-  dark: { islandBackgroundColor: "#2F2F37", taskTextColor: "#FFFFFF", pulseColor: "#3AE489" },
+  dark: { islandBackgroundColor: "#000000", taskTextColor: "#FFFFFF", pulseColor: "#3AE489" },
   light: { islandBackgroundColor: "#F4F4F7", taskTextColor: "#1C1C22", pulseColor: "#12A155" },
 };
 
@@ -22,9 +23,14 @@ export function resolveColorScheme(scheme: ColorScheme, systemIsDark: boolean): 
   return scheme;
 }
 
+/** Former defaults that still mean "never changed": every profile saved before the fork holds the grey. */
+const RETIRED_SCHEME_COLORS: Partial<Record<keyof ColorPalette, readonly string[]>> = { islandBackgroundColor: ["#2F2F37"] };
+
 /** Whether a saved colour is one of the schemes' own, so it follows the scheme. */
 export function followsScheme(key: keyof ColorPalette, value: string) {
-  return Object.values(SCHEME_COLORS).some((colors) => colors[key].toUpperCase() === value.toUpperCase());
+  const color = value.toUpperCase();
+  return Object.values(SCHEME_COLORS).some((colors) => colors[key].toUpperCase() === color)
+    || (RETIRED_SCHEME_COLORS[key] ?? []).includes(color);
 }
 
 /** The tone of what sits on a background: light text on a dark island, or dark text on a light one. */

@@ -21,25 +21,26 @@ test("legacy normalization still accepts both styles and falls back to classic",
   assert.equal(normalizeSettings({ musicPageStyle: "vinyl" }).musicPageStyle, "vinyl");
 });
 
-test("new profiles use vinyl", (t) => {
+// Vibe Island fork (2026-12-05): fly-island seeds vinyl; this fork seeds and migrates to classic.
+test("new profiles use classic", (t) => {
   const storage = testStorage(t);
   migrateMusicPageStyle();
-  assert.equal(FIRST_LAUNCH_SETTINGS.musicPageStyle, "vinyl");
-  assert.equal(loadSettings().musicPageStyle, "vinyl");
+  assert.equal(FIRST_LAUNCH_SETTINGS.musicPageStyle, "classic");
+  assert.equal(loadSettings().musicPageStyle, "classic");
   assert.equal(storage.get(MUSIC_PAGE_STYLE_MIGRATION_KEY), "1");
 });
 
-test("upgrading a saved classic style switches to vinyl once and preserves later choices", (t) => {
-  const storage = testStorage(t, { musicPageStyle: "classic", lyricsOnline: false });
+test("upgrading a saved vinyl style switches to classic once and preserves later choices", (t) => {
+  const storage = testStorage(t, { musicPageStyle: "vinyl", lyricsOnline: false });
   migrateMusicPageStyle();
-  assert.deepEqual(JSON.parse(storage.get(STORAGE_KEY)), { musicPageStyle: "vinyl", lyricsOnline: false });
+  assert.deepEqual(JSON.parse(storage.get(STORAGE_KEY)), { musicPageStyle: "classic", lyricsOnline: false });
   assert.equal(storage.get(MUSIC_PAGE_STYLE_MIGRATION_KEY), "1");
   const migrated = loadSettings();
-  assert.equal(migrated.musicPageStyle, "vinyl");
+  assert.equal(migrated.musicPageStyle, "classic");
   assert.equal(migrated.lyricsOnline, false);
-  assert.ok(saveSettings({ ...migrated, musicPageStyle: "classic" }));
+  assert.ok(saveSettings({ ...migrated, musicPageStyle: "vinyl" }));
   migrateMusicPageStyle();
-  assert.equal(loadSettings().musicPageStyle, "classic");
+  assert.equal(loadSettings().musicPageStyle, "vinyl");
 });
 
 function testStorage(t, saved) {

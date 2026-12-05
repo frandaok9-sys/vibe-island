@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { noteIslandMotion } from "../../lib/islandMotion";
 import type { IslandMode, IslandPage } from "./types";
 
-// The longest shape transition (opening, 560ms in IslandShell.css) and a few frames to spare.
-const MOTION_LAYER_MS = 640;
+// The longest shape transition (opening: 60ms delay + 680ms in IslandShell.css) and a few frames to spare.
+const MOTION_LAYER_MS = 780;
 
 /**
  * Gives the page panel a layer of its own (will-change) while the island changes shape: when it
@@ -31,14 +31,15 @@ export function useMotionLayer<T extends HTMLElement>(mode: IslandMode, page: Is
     lastMode.current = mode;
     // Between pages the new page is meant to be read at once. On a layer of its own its text is
     // drawn without subpixel antialiasing (the layer has no opaque background) and turns sharp
-    // only when the layer goes, 640ms later: the page read as blurred, then clear (2026-11-18,
+    // only when the layer goes, 780ms later: the page read as blurred, then clear (2026-11-18,
     // owner). So only opening and closing, where the panel fades anyway, get the layer.
     if (!modeChanged) return;
     const element = ref.current;
     if (!element) return;
     // data-moving: the glass rim waits for the shape to settle (IslandGlass.css).
     const island = element.closest<HTMLElement>(".island");
-    element.style.willChange = "transform, opacity";
+    // filter: the page sharpens out of a blur as it fades in (IslandShell.css), on this same layer.
+    element.style.willChange = "transform, opacity, filter";
     island?.setAttribute("data-moving", "");
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {

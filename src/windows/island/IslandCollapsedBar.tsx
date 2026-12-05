@@ -177,6 +177,7 @@ export function IslandCollapsedBar({
   // Opens where the previewed message lives: the mail reader, or QQ / WeChat (else their page).
   const openPreview = (shown: MessagePreview) => {
     const source = shown.source;
+    if (shown.captureId) { onOpenPage("history"); return; }
     if (source === "plugin") { onOpenMessages(source); return; }
     if (source === "telegram") {
       if (telegram && shown.telegramId) {

@@ -42,8 +42,8 @@ export const DEFAULT_SETTINGS: IslandSettings = {
   collapsedCornerRadius: COLLAPSED_CORNER_RADIUS.default,
   islandCornerShape: "squircle",
   islandShape: "notch",
-  // Optional top-edge shoulders.
-  topEdgeShoulders: false,
+  // Optional top-edge shoulders; on in the Vibe Island fork, so the island flows out of the screen edge.
+  topEdgeShoulders: true,
   topEdgeShoulderSize: 10,
   maxPanelHeight: DEFAULT_MAX_PANEL_HEIGHT,
   agentVisibleRows: DEFAULT_AGENT_VISIBLE_ROWS,
@@ -85,7 +85,7 @@ export const DEFAULT_SETTINGS: IslandSettings = {
   pageTextColor: "",
   pulseColor: "#3AE489",
   pulseBrightness: 100,
-  islandBackgroundColor: "#2F2F37",
+  islandBackgroundColor: "#000000",
   todoBackgroundColor: "#ffffff",
   showTitle: false,
   showCollapsedText: true,
@@ -174,10 +174,26 @@ export const DEFAULT_SETTINGS: IslandSettings = {
   clipboardCloseOnBlur: false,
 };
 
+/**
+ * Vibe Island fork (2026-12-05): a simpler island. AI (Claude Code), music on the classic cover page
+ * and notices stay; to-dos, the file shelf, translation and other AI tools' sessions and quota rings
+ * wait until switched on in Settings. Seeded into new profiles and, once, into older ones (storage.ts).
+ */
+export const VIBE_SIMPLE_SETTINGS: Pick<IslandSettings, "musicPageStyle" | "todoEnabled" | "shelfEnabled"
+  | "translationEnabled" | "agentShowCodex" | "agentShowDsh" | "agentShowWorkbuddy" | "agentQuotaSources"> = {
+  musicPageStyle: "classic",
+  todoEnabled: false,
+  shelfEnabled: false,
+  translationEnabled: false,
+  agentShowCodex: false,
+  agentShowDsh: false,
+  agentShowWorkbuddy: false,
+  agentQuotaSources: ["claudeCode"],
+};
+
 /** Owner's preferences (2026-11-27), seeded only into a completely new profile. */
 export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   ...DEFAULT_SETTINGS,
-  musicPageStyle: "vinyl",
   localFontFamily: "KaiTi",
   glassIntensity: 100,
   collapsedScale: 0.92,
@@ -186,10 +202,7 @@ export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   collapsedWidth: 280,
   collapsedHeight: 32,
   collapsedPadding: 15,
-  islandCornerRadius: 17,
-  collapsedCornerRadius: 11,
   agentSessionGroup: "none",
-  agentQuotaSources: ["claudeCode", "codex", "dsh", "antigravity"],
   todoTimerEnabled: true,
   messageExpandMaxWidth: 560,
   messageExpandMaxHeight: 360,
@@ -207,4 +220,5 @@ export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   clipboardVisibleRows: 6,
   todoVisibleRows: 6,
   clipboardCloseOnBlur: true,
+  ...VIBE_SIMPLE_SETTINGS,
 };

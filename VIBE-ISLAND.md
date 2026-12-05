@@ -15,6 +15,14 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | Espejos chinos de GitHub apagados por defecto | `src/features/updater/storage.ts` |
 | Host de plugins encendido (`plugins: true`) para poder cargar el webhook | `release-features.json` |
 | Plugin nuevo **Webhook local** | `plugins/island-webhook/` |
+| **Isla negra total** (#000), unida al borde de la pantalla con curvas, sin borde blanco | `features/appearance/theme.ts`, `settingsDefaults.ts`, `IslandShell.css` |
+| **Movimiento fluido**: al abrir se estira hacia los lados y después cae, con un pequeño rebote; al cerrar sube y se recoge. El contenido aparece desde un desenfoque | `IslandShell.css` |
+| **Isla más simple**: quedan IA (Claude Code), Música y Avisos. Tareas, Portapapeles, Archivos y Traducción arrancan apagados (se prenden en Ajustes) | `settingsDefaults.ts` (`VIBE_SIMPLE_SETTINGS`), `onboarding/defaults.ts` |
+| **Solo las IAs que usás**: Codex, DeepSeek, WorkBuddy y los plugins de IA no instalados (Antigravity, Cursor, Kimi…) no aparecen; Ajustes → AI Agent y la tienda de plugins tienen un enlace **Más herramientas de IA** para verlos. Antigravity ya no viene instalado | `AgentSettingsPage.tsx`, `PluginMarket.tsx` |
+| **Reproductor clásico** (carátula, letra centrada y controles) en vez del tocadiscos; el vinilo sigue en Ajustes → Música → Estilo | `settingsDefaults.ts` |
+| **Espacio = reproducir / pausar** con la página de música abierta (la isla toma el teclado mientras el cursor está encima) | `features/media/useSpacePlayPause.ts` |
+
+Si ya habías abierto la isla antes, al primer arranque de esta versión se pasa sola a negro con curvas y a la disposición simple: reproductor clásico, sin Tareas, Archivos, Traducción ni historial del portapapeles, sin Antigravity y solo con el anillo de cuota de Claude Code. Pasa una sola vez; después respeta lo que elijas en Ajustes.
 
 Lo que ya traía fly-island y se mantiene: control de música con carátula, progreso y letras sincronizadas; sesiones de Claude Code (y Codex, Cursor…) con estado, aprobación de permisos desde la isla y anillos de cuota; portapapeles; estante de archivos; traducción.
 

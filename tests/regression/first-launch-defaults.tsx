@@ -1,6 +1,8 @@
 import { initializeFirstLaunchDefaults } from "../../src/windows/island/initializeDefaults";
 import { FIRST_LAUNCH_SETTINGS } from "../../src/features/appearance";
-import { loadSettings, MUSIC_PAGE_STYLE_MIGRATION_KEY, STORAGE_KEY } from "../../src/features/appearance/storage";
+import { loadSettings, MUSIC_PAGE_STYLE_MIGRATION_KEY, STORAGE_KEY, VIBE_LOOK_MIGRATION_KEY, VIBE_SIMPLE_MIGRATION_KEY } from "../../src/features/appearance/storage";
+import { VIBE_SIMPLE_SETTINGS } from "../../src/features/appearance/settingsDefaults";
+import { VIBE_CAPTURE_KEY } from "../../src/features/notification-capture/vibeDefaults";
 import { isFirstLaunch } from "../../src/features/onboarding/firstLaunch";
 import { FIRST_LAUNCH_DEFAULTS_KEY } from "../../src/features/onboarding/storage";
 import "../../src/styles/tokens.css";
@@ -41,8 +43,9 @@ try {
   check(values.get("fly-island-wechat-message-preview-enabled") === "false", "WeChat content stays disabled");
   check(JSON.parse(values.get("fly-island-translation-settings") ?? "null").shortcut === "Alt+V", "translation uses captured shortcut");
   check(JSON.parse(values.get("fly-island-translation-settings") ?? "null").provider === "mymemory", "translation starts on keyless MyMemory");
-  check(loadSettings().agentQuotaSources.join() === "claudeCode,codex,dsh,antigravity", "Claude, Codex, DSH and Antigravity quota rings start on");
-  check(JSON.parse(values.get("fly-island-native-plugins") ?? "[]").includes("antigravity"), "the Antigravity plugin comes installed for its quota ring");
+  // Vibe Island fork: only Claude Code's ring, and no AI plugin until the user picks one.
+  check(loadSettings().agentQuotaSources.join() === "claudeCode", "only Claude Code's quota ring starts on");
+  check(!JSON.parse(values.get("fly-island-native-plugins") ?? "[]").includes("antigravity"), "no AI plugin comes installed");
 
   values.set("fly-island-settings", '{"todoTimerEnabled":false}');
   values.set("fly-island-wechat-message-preview-enabled", "true");
@@ -58,15 +61,22 @@ try {
     [["fly-island-wechat-message-preview-enabled", "true"]],
   ]) {
     values = new Map(entries.map(([key, value]) => [key, value]));
-    // No new-user seeding. The one-time music page style migration still runs for existing
-    // profiles by design (unit-tested in music-page-style.test.mjs): it sets its marker and,
-    // in a readable settings object, the vinyl style, keeping every other field.
+    // No new-user seeding. The one-time migrations still run for existing profiles by design
+    // (unit-tested in music-page-style, top-edge-shoulders and first-launch-defaults): each sets its
+    // marker and, in a readable settings object, its own fields, keeping every other field.
     const expected = new Map(values);
     const saved = parseObject(values.get(STORAGE_KEY));
-    if (saved) expected.set(STORAGE_KEY, JSON.stringify({ ...saved, musicPageStyle: FIRST_LAUNCH_SETTINGS.musicPageStyle }));
-    expected.set(MUSIC_PAGE_STYLE_MIGRATION_KEY, "1");
+    if (saved) {
+      // In the order the migrations write: music style, curves, then the simpler island.
+      const migrated: Record<string, unknown> = { ...saved, musicPageStyle: FIRST_LAUNCH_SETTINGS.musicPageStyle, topEdgeShoulders: true };
+      expected.set(STORAGE_KEY, JSON.stringify(Object.assign(migrated, VIBE_SIMPLE_SETTINGS)));
+    }
+    for (const key of [MUSIC_PAGE_STYLE_MIGRATION_KEY, VIBE_LOOK_MIGRATION_KEY, VIBE_SIMPLE_MIGRATION_KEY,
+      "fly-island-vibe-simple-clipboard-v1", VIBE_CAPTURE_KEY]) {
+      expected.set(key, "1");
+    }
     await initializeFirstLaunchDefaults(true);
-    check(sorted(values) === sorted(expected), `existing profile only gets the music style migration: ${entries[0][0]}`);
+    check(sorted(values) === sorted(expected), `existing profile only gets the one-time migrations: ${entries[0][0]}`);
   }
   check(loadSettings().todoTimerEnabled === false, "old missing timer field retains compatibility default");
   document.documentElement.dataset.testResult = "passed";

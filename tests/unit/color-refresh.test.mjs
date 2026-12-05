@@ -8,7 +8,7 @@ import {
 } from "../../src/features/appearance/storage.ts";
 
 const old = { islandBackgroundColor: "#102030", taskTextColor: "#aabbcc", pulseColor: "#abcdef" };
-const defaults = { islandBackgroundColor: "#2F2F37", taskTextColor: "#FFFFFF", pulseColor: "#3AE489" };
+const defaults = { islandBackgroundColor: "#000000", taskTextColor: "#FFFFFF", pulseColor: "#3AE489" };
 function withStorage(entries, run, intercept = () => {}) {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
   const values = new Map(entries);
@@ -40,21 +40,22 @@ test("refresh overrides every old palette once, writes backup before settings an
   });
 });
 
-test("new users only get the marker; missing old background backs up the former black default", () => {
+test("new users only get the marker; a missing old background was black, the default again, so nothing is backed up", () => {
   withStorage([], (values) => {
     assert.deepEqual(loadSettings(), DEFAULT_SETTINGS);
     assert.equal(values.get(COLOR_REFRESH_KEY), "1");
     assert.equal(values.has(COLOR_BACKUP_KEY), false);
     assert.equal(values.has(STORAGE_KEY), false);
   });
-  withStorage([[STORAGE_KEY, "{}"]], () => {
-    loadSettings();
-    assert.equal(loadColorBackup().islandBackgroundColor, "#000000");
+  withStorage([[STORAGE_KEY, "{}"]], (values) => {
+    assert.equal(loadSettings().islandBackgroundColor, "#000000");
+    assert.equal(loadColorBackup(), null);
+    assert.equal(values.get(COLOR_REFRESH_KEY), "1");
   });
 });
 
 test("old users already using the new defaults only get the marker, including mixed-case colors", () => {
-  for (const palette of [defaults, { ...defaults, islandBackgroundColor: "#2f2F37", taskTextColor: "#ffffff", pulseColor: "#3ae489" }]) {
+  for (const palette of [defaults, { ...defaults, taskTextColor: "#ffffff", pulseColor: "#3ae489" }]) {
     const archive = JSON.stringify({ ...palette, opacity: 75 });
     withStorage([[STORAGE_KEY, archive], [COLLAPSED_TEXT_DEFAULT_MIGRATION_KEY, "1"]], (values, writes) => {
       const next = loadSettings();

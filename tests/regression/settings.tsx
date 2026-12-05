@@ -119,7 +119,8 @@ if (!automated) {
       // Appearance 16 -> 19: the page text colour row and the whole-look presets (empty state + name row); 24 -> 28: idle text, pending display, auto min/max.
       // General: v3.2.6 adds game mode's "still show notifications"; appearance +3 open and collapsed corners; clipboard +1 storage folder.
       // Todos has two icon rows: the built-in choices and the custom SVG. About 8 -> 9: GitHub acceleration (PR #178).
-      const maxRows = category === "agents" ? 16 : category === "general" ? 20 : category === "appearance" ? 29 : category === "clipboard" ? 12 : category === "todos" ? 11 : category === "music" ? 12 : category === "about" ? 9 : 8;
+      // Appearance 29 -> 30: Vibe Island turns the curves on by default, so their size row shows.
+      const maxRows = category === "agents" ? 16 : category === "general" ? 20 : category === "appearance" ? 30 : category === "clipboard" ? 12 : category === "todos" ? 11 : category === "music" ? 12 : category === "about" ? 9 : 8;
       if (category === "clipboard") check([...panel.querySelectorAll("label")].some((label) =>
         label.textContent === "悬停时预览完整内容" && label.control?.matches('[role="switch"]:not(:checked)')),
       "Clipboard hover preview defaults off in settings");
@@ -127,9 +128,8 @@ if (!automated) {
         const row = [...panel.querySelectorAll<HTMLElement>(".settings-row")].find((item) => item.textContent?.includes("贴边圆角"))!;
         const toggle = row.querySelector<HTMLInputElement>("[role='switch']")!;
         const size = () => [...panel.querySelectorAll<HTMLElement>(".settings-row")].find((item) => item.textContent?.includes("圆角大小"));
-        check(!toggle.checked && !size(), "Top edge curves default off with size hidden");
-        await act(async () => toggle.click());
-        check(size()?.classList.contains("settings-row--indent") && size()?.querySelector<HTMLInputElement>("input[type=range]")?.value === "10", "Curves reveal an indented size slider at 10px");
+        // Vibe Island fork: the curves are on by default, with their size slider showing.
+        check(toggle.checked && size()?.classList.contains("settings-row--indent") && size()?.querySelector<HTMLInputElement>("input[type=range]")?.value === "10", "Top edge curves default on, with an indented size slider at 10px");
         const slider = size()!.querySelector<HTMLInputElement>("input[type=range]")!;
         await act(async () => {
           Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(slider, "16");

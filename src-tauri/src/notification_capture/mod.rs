@@ -20,6 +20,10 @@ pub struct AppRule {
     #[serde(default)]
     pub capture_sound: Option<String>,
     pub keywords: Vec<String>,
+    /// Vibe Island fork: when it names anything, only notifications whose text mentions one of
+    /// these words are kept (a browser's web-push notices from chosen sites); the rest are filtered.
+    #[serde(default)]
+    pub only: Vec<String>,
 }
 
 #[derive(Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
@@ -188,9 +192,12 @@ fn recompute_filtered(items: &mut [Captured], config: &Config) -> bool {
                 .find(|a| a.capture && a.app_id.eq_ignore_ascii_case(&item.app_id))
                 .is_some_and(|rule| {
                     let text = format!("{} {}", item.title, item.body).to_lowercase();
-                    rule.keywords
+                    let blocked = rule.keywords
                         .iter()
-                        .any(|k| !k.trim().is_empty() && text.contains(&k.to_lowercase()))
+                        .any(|k| !k.trim().is_empty() && text.contains(&k.to_lowercase()));
+                    let mut only = rule.only.iter().map(|k| k.trim()).filter(|k| !k.is_empty()).peekable();
+                    let unnamed = only.peek().is_some() && !only.any(|k| text.contains(&k.to_lowercase()));
+                    blocked || unnamed
                 });
         changed |= item.filtered != filtered;
         item.filtered = filtered;
@@ -547,6 +554,7 @@ mod tests {
                 capture: true,
                 capture_sound: None,
                 keywords: vec!["promo".into()],
+                only: Vec::new(),
             }],
         };
         assert!(recompute_filtered(&mut items, &config));
@@ -559,5 +567,36 @@ mod tests {
         config.enabled = false;
         assert!(!recompute_filtered(&mut items, &config));
         assert!(!items[0].filtered);
+    }
+
+    #[test]
+    fn only_keeps_notifications_that_name_a_chosen_site() {
+        let captured = |id: &str, title: &str, body: &str| Captured {
+            id: id.into(),
+            app_id: "Chrome".into(),
+            title: title.into(),
+            body: body.into(),
+            created_at: 1_000,
+            filtered: false,
+        };
+        let mut items = vec![
+            captured("a", "¡Vendiste!", "Pantalla LED
+www.mercadolibre.com.ar"),
+            captured("b", "Nuevo pedido #1042", "Tienda Nube"),
+            captured("c", "Nuevo video", "youtube.com"),
+        ];
+        let config = Config {
+            enabled: true,
+            capture_sound: "off".into(),
+            apps: vec![AppRule {
+                app_id: "chrome".into(),
+                capture: true,
+                capture_sound: None,
+                keywords: Vec::new(),
+                only: vec!["mercadolibre".into(), " tienda nube ".into(), "".into()],
+            }],
+        };
+        assert!(recompute_filtered(&mut items, &config));
+        assert_eq!(items.iter().map(|item| item.filtered).collect::<Vec<_>>(), [false, false, true]);
     }
 }

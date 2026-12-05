@@ -28,6 +28,9 @@ import { PluginMarketCard } from "./PluginMarketCard";
 import "./PluginMarket.css";
 
 const MARKET_CARDS = [...NATIVE_PLUGINS, ...PACKAGED_MARKET_PLUGINS];
+/** AI tools' cards: built-in Agent plugins and packages placed with the AI sessions. */
+const isAiCard = (card: (typeof MARKET_CARDS)[number]) =>
+  "kind" in card ? card.kind === "agent" : card.settings?.placement === "agentSessions";
 type PluginMarketProps = {
   settings: IslandSettings;
   onSettingsChange: (settings: IslandSettings) => void;
@@ -40,7 +43,8 @@ type PluginMarketProps = {
  * pitch and installation controls. No plugin's settings are drawn here; each card links to where they were placed.
  */
 export function PluginMarket({ settings, onSettingsChange, onOpenSettings }: PluginMarketProps) {
-  const text = useTranslation().settings.plugins;
+  const strings = useTranslation();
+  const text = strings.settings.plugins;
   const t = text.market;
   const placed = usePlacedPlugins();
   const updates = usePluginUpdates();
@@ -111,8 +115,12 @@ export function PluginMarket({ settings, onSettingsChange, onOpenSettings }: Plu
     isNativePluginId(id) ? installed[id] : registry.installed[id]?.development === false;
   // The order as last drawn, so a card with a running job can keep its place.
   const [shown, setShown] = useState<readonly string[]>([]);
+  // Vibe Island fork: an AI tool's card shows once installed, or after "More AI tools".
+  const [moreAi, setMoreAi] = useState(false);
   const activeIds = new Set(Object.values(jobs).filter(isJobActive).map((job) => job.id));
-  const cards = orderMarketCards(listedMarketCards(MARKET_CARDS, isCardInstalled), isCardInstalled, activeIds, shown);
+  const offeredCards = MARKET_CARDS.filter((card) => moreAi || !isAiCard(card) || isCardInstalled(card.id) || activeIds.has(card.id));
+  const hiddenAi = listedMarketCards(MARKET_CARDS, isCardInstalled).length > listedMarketCards(offeredCards, isCardInstalled).length;
+  const cards = orderMarketCards(listedMarketCards(offeredCards, isCardInstalled), isCardInstalled, activeIds, shown);
   if (cards.map(({ id }) => id).join() !== shown.join()) setShown(cards.map(({ id }) => id));
   return <section className="plugin-market" aria-label={t.title}>
     <header className="plugin-market__header">
@@ -161,5 +169,8 @@ export function PluginMarket({ settings, onSettingsChange, onOpenSettings }: Plu
           onToggle={toggle} onChangeInstallation={changeInstallation} />;
       })}
     </ul>
+    {hiddenAi && <p className="plugin-market__more">
+      <SettingsLinkButton onClick={() => setMoreAi(true)}>{strings.settings.agent.sources.more}</SettingsLinkButton>
+    </p>}
   </section>;
 }

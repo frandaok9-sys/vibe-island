@@ -137,7 +137,8 @@ export async function checkGroups(category: string, panel: HTMLElement, check: (
     check(titles(rowsOf(panel, "主题")).join() === "配色,质感,不透明度", "Appearance: the theme holds scheme, material and opacity");
     check(titles(rowsOf(panel, "文字")).join() === "字体,字号", "Appearance: the text group holds the font and its size");
     // The island shape row joins the front of the corners group once the capsule ships (islandShape.ts).
-    check(titles(rowsOf(panel, "圆角")).join() === "展开圆角,收起圆角,圆角形状,贴边圆角", "Appearance: every corner setting is in one group");
+    // Vibe Island fork: the edge curves are on by default, so their size row shows too.
+    check(titles(rowsOf(panel, "圆角")).join() === "展开圆角,收起圆角,圆角形状,贴边圆角,圆角大小", "Appearance: every corner setting is in one group");
     check(titles(rowsOf(panel, "岛上的排列")).includes("页面按钮"), "Appearance: page buttons sit with the island's arrangement");
     const size = () => rowsOf(panel, "大小");
     check(titles(size()).join() === "收起时的大小,展开后的大小,根据内容自动调整长度,最短,最长,高度,两侧留白", "Appearance: every size is in one group; manual width hidden while automatic");

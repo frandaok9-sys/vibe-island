@@ -110,12 +110,14 @@ try {
   await act(async () => app.render(<StrictMode><I18nProvider><Page /></I18nProvider></StrictMode>)); await wait();
   const batterySidebar = () => document.querySelector("[data-category='battery']");
   check(!batterySidebar() && !hostCalls.includes("get_notebook_battery"), "没装电池插件时没有它的栏目，也不读取电池");
-  const cards = [...document.querySelectorAll<HTMLElement>(".plugin-card")];
+  let cards = [...document.querySelectorAll<HTMLElement>(".plugin-card")];
   if (!PLUGIN_MARKET_ENABLED) {
     check(cards.length === 0, "正式版不显示插件市场");
   } else {
     const market = TRANSLATIONS[locale].settings.plugins.market;
-    check(cards.length === NATIVE_PLUGINS.filter((plugin) => !plugin.delisted).length + PACKAGED_MARKET_PLUGINS.length && cards.every((card) => Math.abs(card.offsetWidth - card.offsetHeight) <= 1), "插件市场是一组方形卡片");
+    const more = document.querySelector<HTMLButtonElement>(".plugin-market__more button"); check(more?.textContent === TRANSLATIONS[locale].settings.agent.sources.more && !cards.some((card) => card.querySelector("h3")?.textContent === market.items.cursor.name), "AI tools wait behind More AI tools");
+    await act(async () => more!.click()); cards = [...document.querySelectorAll<HTMLElement>(".plugin-card")]; // Vibe Island fork
+    check(!document.querySelector(".plugin-market__more") && cards.length === NATIVE_PLUGINS.filter((plugin) => !plugin.delisted).length + PACKAGED_MARKET_PLUGINS.length && cards.every((card) => Math.abs(card.offsetWidth - card.offsetHeight) <= 1), "插件市场是一组方形卡片");
     check(!cards.some((card) => card.querySelector("h3")?.textContent === market.items.centeredClock.name), "已下架的居中时钟没装时不出现在插件市场");
     await checkPluginAuthors(cards, market.items, market.authors, check);
     const get = document.querySelector<HTMLButtonElement>(`button[aria-label='${market.installNamed(market.items.dingtalk.name)}']`)!;

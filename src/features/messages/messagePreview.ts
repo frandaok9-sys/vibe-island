@@ -19,6 +19,8 @@ export type MessagePreview = {
   wechatMessageId?: string;
   telegramId?: string;
   otpCode?: string | null;
+  /** A captured Windows notification (Vibe Island fork): opens the notification history page. */
+  captureId?: string;
 };
 
 export const MESSAGE_SOURCE_LABELS: Record<MessageSource, string> = zhCN.messages.sourceLabels;

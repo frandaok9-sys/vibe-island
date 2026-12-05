@@ -81,7 +81,12 @@ const groups = () => [...document.querySelectorAll<HTMLElement>(".editor-panel .
 const field = (label: string) => one(`.editor-panel [aria-label='${label}']`);
 const label = (manifest: PluginManifest, key: string) => manifest.settings.find((setting) => setting.key === key)!.label[locale];
 const byName = (text: (name: string) => string, id: keyof typeof market.items) => `button[aria-label='${text(market.items[id].name)}']`;
-const install = (id: keyof typeof market.items) => click(byName(market.installNamed, id));
+// Vibe Island fork: AI tools' cards wait behind "More AI tools" until one is installed.
+const install = async (id: keyof typeof market.items) => {
+  const more = one<HTMLButtonElement>(".plugin-market__more button");
+  if (!one(byName(market.installNamed, id)) && more) await act(async () => { more.click(); });
+  await click(byName(market.installNamed, id));
+};
 const uninstall = (id: keyof typeof market.items) => click(byName(market.uninstallNamed, id));
 const openSettings = (id: keyof typeof market.items) => click(byName(market.openSettingsNamed, id));
 const cardIcon = (id: keyof typeof market.items) => [...document.querySelectorAll<HTMLElement>(".plugin-card")]
@@ -181,7 +186,9 @@ if (!query.has("test")) {
   await install("device-battery");
   check(appIcon(cardIcon("device-battery"), "device-battery")
     && appIcon(one(".settings-sidebar__item[data-category='devices'] .settings-category-icon"), "device-battery"), "Device battery has its app icon on the card and in the sidebar");
-  // The delisted centered clock has no card while it is not installed.
+  // The delisted centered clock has no card while it is not installed; AI tools show after "More AI tools".
+  const more = one<HTMLButtonElement>(".plugin-market__more button");
+  if (more) await act(async () => { more.click(); });
   const iconIds = (Object.keys(market.items) as (keyof typeof market.items)[]).filter((id) => id !== "centeredClock");
   const tiles = iconIds.map((id) => cardIcon(id));
   check(tiles.every((tile, index) => appIcon(tile, iconIds[index]))

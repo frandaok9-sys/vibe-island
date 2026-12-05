@@ -19,6 +19,7 @@ import { hasTimeline } from "./trackClock";
 import { useMediaDiagnostics } from "./useMediaDiagnostics";
 import { MediaNotice, MediaNoticeButton, useMediaNotice } from "./MediaNotice";
 import { useVolumeWheel } from "./useVolumeWheel";
+import { useSpacePlayPause } from "./useSpacePlayPause";
 import type { PlayMode } from "./playMode";
 
 const NO_LYRICS = { lyricsFolder: "", lyricsOnline: false, lyricsOffsetMs: 0 };
@@ -109,6 +110,7 @@ export function MusicPlayerPanel({
     onFeedback: revealVolume,
     shouldIgnore: keepsOwnWheel,
   });
+  useSpacePlayPause(isOpen, onPlayPause);
   const { lines: lyrics, notFound, durationMs: lyricsDurationMs } = useLyrics(mediaState, lyricsSettings);
   const chineseHint = suggestsChineseSources(mediaState, lyricsSettings, notFound);
   const [songOffsetMs, setSongOffsetMs] = useSongOffset(lyrics ? songOffsetKey(mediaState) : null);

@@ -15,7 +15,8 @@ export const FIRST_LAUNCH_STORAGE: Readonly<Record<string, string>> = {
   "fly-island-wechat-message-preview-enabled": "false",
   "fly-island-wechat-hide-minimized-taskbar": "false",
   "fly-island-office-im-enabled": JSON.stringify({ dingtalk: true, feishu: true, wecom: true }),
-  "fly-island-native-plugins": JSON.stringify(["calendarMarks", "clockWeather", "antigravity", "battery"]),
+  // Vibe Island fork: no AI tool is installed until the user picks it (Antigravity was here).
+  "fly-island-native-plugins": JSON.stringify(["calendarMarks", "clockWeather", "battery"]),
   "fly-island-native-plugins-disabled": JSON.stringify(["battery"]),
   "fly-island-clock-weather": JSON.stringify({
     showClock: false,
@@ -30,7 +31,8 @@ export const FIRST_LAUNCH_STORAGE: Readonly<Record<string, string>> = {
   }),
 };
 
+// Vibe Island fork: clipboard history starts off (Settings → Clipboard turns it on).
 export const FIRST_LAUNCH_CLIPBOARD = {
-  enabled: true, captureImages: true, maxItems: 75, shortcut: "Alt+C", shortcutEnabled: true,
+  enabled: false, captureImages: true, maxItems: 75, shortcut: "Alt+C", shortcutEnabled: true,
 };
 export const FIRST_LAUNCH_APP_LOG_ENABLED = true;

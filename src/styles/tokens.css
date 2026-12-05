@@ -122,8 +122,9 @@
   --color-badge: #ff453a;
   --color-focus-ring: rgba(143, 216, 255, 0.88);
   --color-focus-ring-soft: rgba(143, 216, 255, 0.72);
-  /* The collapsed island's shading, top to bottom (faded with its fill). */
-  --island-shade-top: rgba(255, 255, 255, 0.06);
+  /* The collapsed island's shading, top to bottom (faded with its fill). No light at the top: it
+     meets the screen edge there, and a black island should read as part of it (Vibe Island). */
+  --island-shade-top: rgba(255, 255, 255, 0);
   --island-shade-bottom: rgba(0, 0, 0, 0.22);
   /* Deep panels inside the island (translation, the file shelf) and floating tips and menus. */
   --panel-deep-rgb: 20, 20, 25;

@@ -1,24 +1,32 @@
 .island {
   /*
    * The island's motion: springs, sampled with linear() from a damped spring (from rest, so a late
-   * first frame never shows as a jump). Opening (560ms) settles with a 0.8% overshoot, like the
-   * island catching itself; closing (380ms) is critically damped, quicker and without a bounce.
+   * first frame never shows as a jump). Vibe Island (2026-12-05) moves it like a drop of ink: opening
+   * (680ms, damping 0.76) swells 2.5% past its size and settles back; closing (440ms, damping
+   * 0.86) drains with a 0.5% give. The two axes part slightly: opening, the island stretches
+   * sideways first and pours down 60ms later; closing, it draws up first and pulls in 50ms later.
    * Each state names the motion that brings the island into it (.island--expanded below).
-   * The native stage shrinks 600ms after a resize (STAGE_SHRINK_DELAY in island/geometry.rs),
-   * after either has finished.
+   * The 2.5% swell stays inside the stage's 24px bottom padding (STAGE_WINDOW_PADDING_Y), and the
+   * native stage shrinks 600ms after a resize (STAGE_SHRINK_DELAY in island/geometry.rs), after
+   * a close (490ms in all) has finished.
    */
-  --island-spring-open: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --island-spring-open: cubic-bezier(0.3, 1.4, 0.6, 1);
   --island-spring-close: cubic-bezier(0.16, 1, 0.3, 1);
   --island-motion: var(--island-spring-close);
-  --island-motion-duration: 380ms;
+  --island-motion-duration: 440ms;
+  --island-width-delay: 50ms;
+  --island-height-delay: 0ms;
+  /* The contents condense out of a blur as the shape swells, and dissolve into one as it drains. */
+  --island-panel-blur: 6px;
+  --island-collapsed-blur: 4px;
   /* Normal and reduced-motion rules share these values so their timing cannot drift. */
   --island-panel-fade-duration: 120ms;
   --island-panel-slide-duration: 280ms;
   --island-collapsed-fade-delay: 140ms;
   --island-panel-open-fade-duration: 240ms;
   --island-panel-open-slide-duration: 420ms;
-  --island-panel-open-fade-delay: 120ms;
-  --island-panel-open-slide-delay: 80ms;
+  --island-panel-open-fade-delay: 170ms;
+  --island-panel-open-slide-delay: 130ms;
   /*
    * The two sizes (Appearance), from the stage (stageStyle.ts). Nothing animates a scale: the
    * shape below takes its scaled size in px, and the collapsed bar and the page panel each keep
@@ -69,8 +77,8 @@
    * page panel rides on a layer of its own (useMotionLayer.ts) and is not drawn again.
    */
   transition:
-    width var(--island-motion-duration) var(--island-motion),
-    height var(--island-motion-duration) var(--island-motion),
+    width var(--island-motion-duration) var(--island-motion) var(--island-width-delay),
+    height var(--island-motion-duration) var(--island-motion) var(--island-height-delay),
     border-radius var(--island-motion-duration) var(--island-motion);
 }
 
@@ -78,7 +86,7 @@
    on the closing one when it ends (useMessageNotice, noticeLayout.ts). */
 .island--notice {
   --island-motion: var(--island-spring-open);
-  --island-motion-duration: 480ms;
+  --island-motion-duration: 560ms;
 }
 
 /* The shape and bar retarget the running CSS transition together between mode springs. */
@@ -87,6 +95,8 @@
   --island-width-duration: 400ms;
   transition-duration: var(--island-width-duration), var(--island-motion-duration), var(--island-motion-duration);
   transition-timing-function: var(--island-width-ease), var(--island-motion), var(--island-motion);
+  /* A width that follows the text does not wait for a height that is not moving. */
+  transition-delay: 0s;
 }
 
 [data-live-width] .island.island--collapsed.island--width-motion {
@@ -98,14 +108,15 @@
     opacity var(--island-panel-fade-duration) ease var(--island-collapsed-fade-delay),
     transform var(--island-panel-slide-duration) cubic-bezier(0.16, 1, 0.3, 1),
     width var(--island-width-duration) var(--island-width-ease),
-    margin-left var(--island-width-duration) var(--island-width-ease);
+    margin-left var(--island-width-duration) var(--island-width-ease),
+    filter var(--island-panel-fade-duration) ease var(--island-collapsed-fade-delay);
 }
 
 /* Old WebView2 must never substitute an unsupported linear() into a transition shorthand. */
 @supports (transition-timing-function: linear(0, 1)) {
   .island {
-    --island-spring-open: linear(0, 0.0335, 0.1145, 0.2201, 0.3345, 0.4474, 0.5522, 0.6455, 0.7259, 0.7931, 0.8479, 0.8917, 0.9257, 0.9516, 0.9708, 0.9846, 0.9941, 1.0005, 1.0044, 1.0066, 1.0076, 1.0077, 1.0073, 1.0066, 1.0055, 1.0043, 1.003, 1.0015, 1);
-    --island-spring-close: linear(0, 0.067, 0.2057, 0.3589, 0.5005, 0.6204, 0.7168, 0.7917, 0.8486, 0.8909, 0.922, 0.9446, 0.9609, 0.9725, 0.9808, 0.9866, 0.9908, 0.9942, 0.9972, 1);
+    --island-spring-open: linear(0, 0.0297, 0.1038, 0.2037, 0.3153, 0.4286, 0.5367, 0.6353, 0.7219, 0.7958, 0.8568, 0.9059, 0.9442, 0.9731, 0.994, 1.0084, 1.0176, 1.0229, 1.0251, 1.0252, 1.0239, 1.0217, 1.0189, 1.0161, 1.0132, 1.0106, 1.0082, 1.0062, 1.0044, 1.003, 1.0019, 1.0011, 1.0004, 1, 0.9997, 0.9995, 1);
+    --island-spring-close: linear(0, 0.0578, 0.1862, 0.338, 0.4862, 0.6169, 0.725, 0.81, 0.8741, 0.9207, 0.9532, 0.975, 0.989, 0.9974, 1.0021, 1.0043, 1.005, 1.0048, 1.0043, 1.0035, 1.0028, 1.0021, 1.0015, 1.001, 1);
   }
 }
 
@@ -175,10 +186,12 @@
     0 5px 16px rgba(0, 0, 0, 0.12);
 }
 
+/* Total black: no rim on the dark island, whose edge is the screen's own (Vibe Island). */
 .island--expanded {
   --island-motion: var(--island-spring-open);
-  --island-motion-duration: 560ms;
-  --island-rim: var(--color-white-a08);
+  --island-motion-duration: 680ms;
+  --island-width-delay: 0ms;
+  --island-height-delay: 60ms;
   width: calc(560px * var(--island-expanded-scale));
   height: calc(var(--expanded-island-height, 306px) * var(--island-expanded-scale));
   border-radius: 0 0 var(--island-shape-radius) var(--island-shape-radius);
@@ -187,6 +200,7 @@
 
 /* A light island over a light window would have no edge: a soft shadow sets it apart. */
 [data-tone="light"] .island--expanded {
+  --island-rim: var(--color-white-a08);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
@@ -225,7 +239,8 @@
   transform-origin: top center;
   transition:
     opacity var(--island-panel-fade-duration) ease,
-    transform var(--island-panel-slide-duration) cubic-bezier(0.16, 1, 0.3, 1);
+    transform var(--island-panel-slide-duration) cubic-bezier(0.16, 1, 0.3, 1),
+    filter var(--island-panel-fade-duration) ease;
 }
 
 .island__collapsed {
@@ -239,7 +254,7 @@
   padding: 0 var(--collapsed-island-padding, 18px);
   opacity: 1;
   transform: scale(var(--island-collapsed-scale));
-  transition-delay: var(--island-collapsed-fade-delay), 0s;
+  transition-delay: var(--island-collapsed-fade-delay), 0s, var(--island-collapsed-fade-delay);
 }
 
 /* Tucked, only the island's bottom rim is on screen: show it empty, not cut-off contents.
@@ -254,6 +269,7 @@
   pointer-events: none;
   opacity: 0;
   transform: translateY(-6px) scale(var(--island-collapsed-scale));
+  filter: blur(var(--island-collapsed-blur));
   transition-delay: 0s;
 }
 
@@ -277,6 +293,7 @@
   pointer-events: none;
   opacity: 0;
   transform: var(--island-panel-hidden);
+  filter: blur(var(--island-panel-blur));
 }
 
 .island--preparing.island--collapsed .island__surface {
@@ -292,12 +309,16 @@
   pointer-events: auto;
   opacity: 1;
   transform: var(--island-panel-shown);
-  /* The page fades in once the island has some size (120ms in, a fifth of the way), and the
-     6px drop rides the same spring. Between pages the panel takes its new height at once (laid
-     out once, not on every frame); the shape's own height transition uncovers or trims it. */
+  /* None, not blur(0): any filter would keep the page on a layer without subpixel text. */
+  filter: none;
+  /* The page fades in once the island has poured down a little (170ms in: the height starts 60ms
+     after the width), sharpening out of a 6px blur, and the 6px drop rides the same spring.
+     Between pages the panel takes its new height at once (laid out once, not on every frame);
+     the shape's own height transition uncovers or trims it. */
   transition:
     opacity var(--island-panel-open-fade-duration) ease-out var(--island-panel-open-fade-delay),
-    transform var(--island-panel-open-slide-duration) var(--island-spring-open) var(--island-panel-open-slide-delay);
+    transform var(--island-panel-open-slide-duration) var(--island-spring-open) var(--island-panel-open-slide-delay),
+    filter var(--island-panel-open-fade-duration) ease-out var(--island-panel-open-fade-delay);
 }
 
 /* Translation opens on the same spring as the other pages, but its panel only fades in: on the
@@ -322,6 +343,8 @@
   .island__collapsed,
   .island__expanded {
     transition-duration: var(--island-panel-fade-duration), var(--island-panel-slide-duration) !important;
+    /* The shape still plays in full; the blur is decoration, and costly where motion is off for speed. */
+    filter: none !important;
   }
 
   .island__collapsed {

@@ -111,8 +111,8 @@ function installPixelSamples(fault: boolean) {
       island.style.removeProperty("--collapsed-island-height");
       select(".island__open-button").click();
       await frame();
-      // The glass waits for data-moving to clear (640ms), then fades in over 200ms.
-      await delay(900);
+      // The glass waits for data-moving to clear (780ms), then fades in over 200ms.
+      await delay(1100);
       await frame();
       if (!island.classList.contains("island--expanded") || island.hasAttribute("data-moving")
         || !getComputedStyle(material).clipPath.startsWith("shape(")) {

@@ -23,7 +23,10 @@ test("the default palette is the dark scheme's, and both schemes' colours follow
   assert.equal(DEFAULT_SETTINGS.islandBackgroundColor.toUpperCase(), SCHEME_COLORS.dark.islandBackgroundColor);
   assert.equal(DEFAULT_SETTINGS.taskTextColor.toUpperCase(), SCHEME_COLORS.dark.taskTextColor);
   assert.equal(DEFAULT_SETTINGS.pulseColor.toUpperCase(), SCHEME_COLORS.dark.pulseColor);
+  // The grey every profile saved before the Vibe Island fork still means "never changed": drawn black.
   assert.equal(followsScheme("islandBackgroundColor", "#2f2f37"), true);
+  assert.equal(resolveSchemeColors({ ...DEFAULT_SETTINGS, islandBackgroundColor: "#2F2F37" }, "dark").islandBackgroundColor, "#000000");
+  assert.equal(SCHEME_COLORS.dark.islandBackgroundColor, "#000000");
   assert.equal(followsScheme("islandBackgroundColor", SCHEME_COLORS.light.islandBackgroundColor), true);
   assert.equal(followsScheme("islandBackgroundColor", "#FFFFFF"), false);
 });

@@ -1902,6 +1902,7 @@ const ko: Translations = {
         dshHint: "로컬 데스크톱 세션을 읽습니다. 세션을 선택하여 DSH 창을 엽니다.",
         workbuddy: "워크버디",
         workbuddyHint: "로컬 데스크톱 세션을 읽습니다. WorkBuddy를 열 세션을 선택하세요.",
+        more: "더 많은 AI 도구",
         showOnIsland: "섬에서 쇼하기",
         native: {
           cursor: "커서의 로컬 에이전트 채팅을 읽기 전용으로 읽습니다. 커서 창을 앞으로 가져오려면 세션을 선택하세요.",

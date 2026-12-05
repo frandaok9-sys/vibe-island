@@ -5,7 +5,10 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { DEFAULT_SETTINGS, normalizeSettings } from "../../src/features/appearance/settings.ts";
 import { FIRST_LAUNCH_SETTINGS } from "../../src/features/appearance/index.ts";
-import { loadSettings, migrateMusicPageStyle } from "../../src/features/appearance/storage.ts";
+import { loadSettings, migrateMusicPageStyle, migrateVibeLook, migrateVibeSimple } from "../../src/features/appearance/storage.ts";
+import { VIBE_SIMPLE_SETTINGS } from "../../src/features/appearance/settingsDefaults.ts";
+import * as nativePlugins from "../../src/features/plugins/native/storage.ts";
+import * as localStore from "../../src/lib/storage.ts";
 import * as defaults from "../../src/features/onboarding/defaults.ts";
 import * as storage from "../../src/features/onboarding/storage.ts";
 import { migrateLegacyStorage, legacyStorageKey } from "../../src/shared/storage/legacyMigration.ts";
@@ -100,8 +103,15 @@ function startup({ tauri = true, failNative = false } = {}) {
   let tail = Promise.resolve();
   const mocks = {
     "@tauri-apps/api/core": { isTauri: () => tauri },
-    "../../features/appearance/storage.ts": { migrateMusicPageStyle },
-    "../../features/clipboard/api.ts": { setClipboardHistorySettings: async value => {
+    "../../features/appearance/storage.ts": { migrateMusicPageStyle, migrateVibeLook, migrateVibeSimple },
+    "../../features/plugins/native/storage.ts": nativePlugins,
+    // Its own one-time rule set; covered by the regression page (first-launch-defaults.tsx).
+    "../../features/notification-capture/vibeDefaults.ts": { captureShopNoticesOnce: async () => {} },
+    "../../lib/storage.ts": localStore,
+    "../../features/clipboard/api.ts": { getClipboardHistory: async () => {
+      calls.push(["readClipboard"]);
+      return { items: [], settings: { ...defaults.FIRST_LAUNCH_CLIPBOARD, enabled: true } };
+    }, setClipboardHistorySettings: async value => {
       calls.push(["clipboard", value]);
       if (failNative) throw new Error("clipboard unavailable");
     } },
@@ -141,11 +151,20 @@ test("translation may start first; main applies native defaults once and preserv
   assert.deepEqual([...data], before);
 });
 
-test("old users trigger no native setters; one failed setter does not prevent the other", async () => {
-  memoryStorage({ "fly-island-settings": "{}" });
+// Vibe Island fork (2026-12-05): an existing profile gets the simpler island once: the settings,
+// Antigravity uninstalled and clipboard history switched off; nothing else native.
+test("old users get the simpler island once; one failed setter does not prevent the other", async () => {
+  const saved = memoryStorage({ "fly-island-settings": "{}", "fly-island-native-plugins": '["clockWeather","antigravity"]' });
   const old = startup();
   await old.initialize(true);
-  assert.deepEqual(old.calls, []);
+  // The spread object comes from the startup script's own realm; compare it as data.
+  assert.deepEqual(JSON.parse(JSON.stringify(old.calls)), [["readClipboard"], ["clipboard", { ...defaults.FIRST_LAUNCH_CLIPBOARD, enabled: false }]]);
+  assert.deepEqual(JSON.parse(saved.get("fly-island-settings")), { musicPageStyle: "classic", topEdgeShoulders: true, ...VIBE_SIMPLE_SETTINGS });
+  assert.equal(saved.get("fly-island-native-plugins"), '["clockWeather"]');
+  saved.set("fly-island-native-plugins", '["antigravity"]');
+  await old.initialize(true);
+  assert.equal(old.calls.length, 2);
+  assert.equal(saved.get("fly-island-native-plugins"), '["antigravity"]');
   memoryStorage();
   const fresh = startup({ failNative: true });
   await fresh.initialize(true);

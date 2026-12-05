@@ -11,7 +11,7 @@ const pageModes = { todoPanel: "todo", agentsPanel: "agents", batteryPanel: "bat
 const modes = ["expanded", "collapsed", "tucked", "lyrics", "todoIcon", "collapsedMin", "collapsedMax", "centeredClock", "message", ...Object.keys(pageModes)];
 
 test("appearance controls preview their affected shape, with no requests for unchanged or behavioral data", () => {
-  for (const patch of [{ topEdgeShoulders: true }, { topEdgeShoulderSize: 20 }, { opacity: 80 }, { pulseColor: "#123456" }, { collapsedLayout: [...DEFAULT_SETTINGS.collapsedLayout].reverse() }]) {
+  for (const patch of [{ topEdgeShoulders: false }, { topEdgeShoulderSize: 20 }, { opacity: 80 }, { pulseColor: "#123456" }, { collapsedLayout: [...DEFAULT_SETTINGS.collapsedLayout].reverse() }]) {
     assert.equal(appearancePreviewMode(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, ...patch }), "collapsed");
   }
   for (const patch of [{ islandFontPercent: 110 }, { expandedScale: 1.2 }, { pageButtonStyle: "capsule" }, { fontFamily: "pixel" }]) {

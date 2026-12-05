@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS, normalizeSettings } from "./settings.ts";
-import { FIRST_LAUNCH_SETTINGS } from "./settingsDefaults.ts";
+import { FIRST_LAUNCH_SETTINGS, VIBE_SIMPLE_SETTINGS } from "./settingsDefaults.ts";
+import { COLLAPSED_CORNER_RADIUS, DEFAULT_ISLAND_CORNER_RADIUS } from "./settingsLimits.ts";
 import type { IslandSettings } from "./types";
 import { readJson, readString, writeJson, writeString } from "../../lib/storage.ts";
 import { getColorSetting } from "../../utils/color.ts";
@@ -14,6 +15,8 @@ export const COLLAPSED_TEXT_DEFAULT_MIGRATION_KEY =
 export const COLOR_REFRESH_KEY = "fly-island-color-refresh-v1";
 export const COLOR_BACKUP_KEY = "fly-island-color-backup";
 export const COLOR_PRESETS_KEY = "fly-island-color-presets";
+export const VIBE_LOOK_MIGRATION_KEY = "fly-island-vibe-look-v1";
+export const VIBE_SIMPLE_MIGRATION_KEY = "fly-island-vibe-simple-v1";
 
 /** Called inside the shared startup lock, before any window reads its settings. */
 export function migrateMusicPageStyle(): void {
@@ -24,6 +27,41 @@ export function migrateMusicPageStyle(): void {
     && (!("musicPageStyle" in archived) || archived.musicPageStyle !== FIRST_LAUNCH_SETTINGS.musicPageStyle)
     && !writeJson(STORAGE_KEY, { ...archived, musicPageStyle: FIRST_LAUNCH_SETTINGS.musicPageStyle })) return;
   writeString(MUSIC_PAGE_STYLE_MIGRATION_KEY, "1");
+}
+
+/**
+ * Vibe Island fork (2026-12-05), once, inside the same startup lock: a profile saved before the fork
+ * takes the edge curves, and the 17 / 11 corners every first launch used to save move to the
+ * defaults (42 / 16.8). Corners the user set themselves stay. The grey background needs no write:
+ * theme.ts reads it as "never changed", so it is drawn black.
+ */
+export function migrateVibeLook(): void {
+  if (readString(VIBE_LOOK_MIGRATION_KEY) === "1") return;
+  const archived = readJson(STORAGE_KEY);
+  if (archived && typeof archived === "object" && !Array.isArray(archived)) {
+    const saved = archived as Record<string, unknown>;
+    const firstLaunchCorners = saved.islandCornerRadius === 17 && saved.collapsedCornerRadius === 11;
+    const next = {
+      ...saved,
+      topEdgeShoulders: true,
+      ...(firstLaunchCorners && { islandCornerRadius: DEFAULT_ISLAND_CORNER_RADIUS, collapsedCornerRadius: COLLAPSED_CORNER_RADIUS.default }),
+    };
+    if (!writeJson(STORAGE_KEY, next)) return;
+  }
+  writeString(VIBE_LOOK_MIGRATION_KEY, "1");
+}
+
+/**
+ * Vibe Island fork (2026-12-05), once, inside the startup lock: a saved profile takes the simpler
+ * island (VIBE_SIMPLE_SETTINGS). Returns true only on the run that did it, so the caller can drop
+ * the AI plugins nobody chose in the same pass.
+ */
+export function migrateVibeSimple(): boolean {
+  if (readString(VIBE_SIMPLE_MIGRATION_KEY) === "1") return false;
+  const archived = readJson(STORAGE_KEY);
+  if (archived && typeof archived === "object" && !Array.isArray(archived)
+    && !writeJson(STORAGE_KEY, { ...archived, ...VIBE_SIMPLE_SETTINGS })) return false;
+  return writeString(VIBE_SIMPLE_MIGRATION_KEY, "1");
 }
 
 export function loadSettings(): IslandSettings {
