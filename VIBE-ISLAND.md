@@ -28,6 +28,7 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | **Isla abierta un 10 % más chica** | `settingsDefaults.ts` (`VIBE_FOCUS_SETTINGS`) |
 | **Avisos para todo público**: la isla captura las notificaciones de Chrome/Edge (WhatsApp Web, Gmail, Mercado Libre, Tienda Nube…), Outlook, Thunderbird, Teams, Telegram, Discord, Slack y Enlace Móvil (las del celular). La página **Avisos** las lista con el nombre de la app y un iconito de letra | `notification-capture/noticeApps.ts`, `vibeDefaults.ts`, `NotificationHistoryPanel.tsx` |
 | **Aviso lateral claro** (prueba): cada aviso nuevo sale por la derecha de la isla en una tarjeta blanca tipo iPhone, sin agrandar la isla. Es solo para leer (los clics pasan de largo); se apaga en Ajustes → Mensajes | `windows/island/SideNotice.tsx` |
+| **Ventas y Jarvis en Avisos**: lo que llega por el webhook (ventas, respuestas de Jarvis) también aparece en la página de Avisos y en el aviso lateral, con su letra de app (ML, TN, J). La X lo saca de Avisos sin borrarlo de Mensajes | `notification-capture/pluginNotices.ts`, `NotificationHistoryPanel.tsx` |
 | **Punto de Claude**: naranja en reposo; **titila** mientras Claude piensa; **amarillo** cuando respondió y todavía no miraste la respuesta (vuelve a naranja al traer su ventana al frente o abrirla en la página de IA); rojo cuando te pide permiso. El naranja de reposo se cambia en Ajustes → Apariencia → color del punto | `useAgentIndicator.ts`, `IslandCollapsedBar.css` |
 | **Isla más llena**: vuelven las Tareas (con su temporizador en la isla cerrada) y viene instalado **Hora y clima** (el clima aparece al elegir tu ciudad en Ajustes → Plugins → Hora y clima) | `settingsDefaults.ts` (`VIBE_FILL_SETTINGS`), `initializeDefaults.ts` |
 | **Vigilante de ventas**: tus ventas y preguntas de Mercado Libre y tus pedidos de Tienda Nube llegan a la isla con su cuadradito y el número de venta del día | `tools/ventas/` |
@@ -106,7 +107,7 @@ Escucha **solo en 127.0.0.1** (puerto 47321 por defecto, se cambia en los ajuste
 | Método y ruta | Cuerpo | Efecto |
 | --- | --- | --- |
 | `GET /health` | — | `{"ok":true}` sin token |
-| `POST /notify` | JSON `{title, body?, app?, url?}` o texto plano (va como cuerpo; `?title=&app=` en la URL) | Aviso en la isla y en la página de Mensajes. `app` agrupa por fuente (Vercel, CI, n8n…) |
+| `POST /notify` | JSON `{title, body?, app?, url?}` o texto plano (va como cuerpo; `?title=&app=` en la URL) | Aviso en la isla y en las páginas de Avisos y Mensajes. `app` agrupa por fuente (Vercel, CI, n8n…); con `Mercado Libre`, `Tienda Nube` o `Jarvis` sale con su letra de app |
 | `POST /task` | JSON `{title, status?, id?, cwd?, url?, notify?}`; `status`: `running`, `waiting`, `completed`, `failed` | Tarea en la página de IA, junto a las sesiones de Claude Code. Al pasar a `completed`/`failed` avisa (salvo `notify:false`) |
 | `POST /clear` | — | Borra avisos y tareas |
 

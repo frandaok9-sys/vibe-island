@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { usePlugins, type PluginNotification } from "../plugins";
+import { pluginNoticeText } from "../notification-capture/pluginNotices";
 import type { MessagePreview } from "./messagePreview";
 
 export type OwnedNotification = PluginNotification & { pluginId: string };
@@ -16,5 +17,6 @@ export function usePluginPreview(enabled: boolean, seconds = 8): MessagePreview 
     const timer = window.setTimeout(() => setExpired(timestamp), Math.max(0, timestamp + seconds * 1000 - Date.now()));
     return () => window.clearTimeout(timer);
   }, [seconds, timestamp]);
-  return enabled && newest && timestamp > expired && timestamp > Date.now() - seconds * 1000 ? { source: "plugin", title: newest.title || newest.appName, body: newest.body, receivedAt: timestamp } : null;
+  // Vibe Island fork: named as on the notices page, so a sale or a Jarvis answer shows its app's tile.
+  return enabled && newest && timestamp > expired && timestamp > Date.now() - seconds * 1000 ? { source: "plugin", ...pluginNoticeText(newest), receivedAt: timestamp } : null;
 }

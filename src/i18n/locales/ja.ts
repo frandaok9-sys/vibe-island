@@ -1181,7 +1181,7 @@ const ja: Translations = {
       captureSoundPreview: "プレビュー",
       historyTitle: "通知履歴",
       historyClear: "履歴をクリアする",
-      historyEmpty: "まだ通知はありません", historyHint: "WhatsApp、Gmail、Mercado Libre、Tienda Nube などのサイトやアプリの通知と、スマホ連携で届くスマホの通知がここに表示されます。", chinaSources: "QQ と WeChat（中国）",
+      historyEmpty: "まだ通知はありません", historyHint: "WhatsApp、Gmail、Mercado Libre、Tienda Nube などのサイトやアプリの通知、スマホ連携で届くスマホの通知、売上や Jarvis などプラグインからのお知らせがここに表示されます。", chinaSources: "QQ と WeChat（中国）",
       captureKeywords: "キーワードをフィルタリングします (1 行に 1 つ)",
       captureAdd: "アプリを追加",
       filteredTitle: "フィルタリングされた通知",

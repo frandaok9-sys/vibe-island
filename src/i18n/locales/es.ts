@@ -1181,7 +1181,7 @@ const es: Translations = {
       captureSoundPreview: "Vista previa",
       historyTitle: "Historial de notificaciones",
       historyClear: "Borrar historial",
-      historyEmpty: "Aún no hay notificaciones", historyHint: "Acá aparecen las notificaciones de WhatsApp, Gmail, Mercado Libre, Tienda Nube y otras webs y apps, y las del celular con Enlace Móvil.", chinaSources: "QQ y WeChat (China)",
+      historyEmpty: "Aún no hay notificaciones", historyHint: "Acá aparecen las notificaciones de WhatsApp, Gmail, Mercado Libre, Tienda Nube y otras webs y apps, las del celular con Enlace Móvil y los avisos de tus complementos, como tus ventas y Jarvis.", chinaSources: "QQ y WeChat (China)",
       captureKeywords: "Filtrar palabras clave (una por línea)",
       captureAdd: "Agregar aplicación",
       filteredTitle: "Notificaciones filtradas",

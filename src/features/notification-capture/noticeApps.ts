@@ -31,6 +31,8 @@ export const NOTICE_APPS: readonly NoticeApp[] = [
   { name: "Teams", letters: "T", tile: "#5b5fc7", ink: "#ffffff", words: ["teams.microsoft.com"], ids: ["msteams", "teams"] },
   { name: "Thunderbird", letters: "TB", tile: "#0a84ff", ink: "#ffffff", words: [], ids: ["thunderbird"] },
   { name: "Signal", letters: "S", tile: "#3a76f0", ink: "#ffffff", words: [], ids: ["signal"] },
+  // Jarvis (tools/jarvis) answers through the webhook plugin; matched by that name only, never captured.
+  { name: "Jarvis", letters: "J", tile: "#d97757", ink: "#ffffff", words: [] },
 ];
 
 /** The app a notice comes from, by its app id first and then by its text; null when unknown. */

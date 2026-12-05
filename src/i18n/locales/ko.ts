@@ -1181,7 +1181,7 @@ const ko: Translations = {
       captureSoundPreview: "미리보기",
       historyTitle: "알림 내역",
       historyClear: "기록 지우기",
-      historyEmpty: "아직 알림이 없습니다", historyHint: "WhatsApp, Gmail, Mercado Libre, Tienda Nube 등 사이트와 앱의 알림, 그리고 휴대폰과 연결로 받은 휴대폰 알림이 여기에 표시됩니다.", chinaSources: "QQ 및 WeChat(중국)",
+      historyEmpty: "아직 알림이 없습니다", historyHint: "WhatsApp, Gmail, Mercado Libre, Tienda Nube 등 사이트와 앱의 알림, 휴대폰과 연결로 받은 휴대폰 알림, 판매나 Jarvis 같은 플러그인 알림이 여기에 표시됩니다.", chinaSources: "QQ 및 WeChat(중국)",
       captureKeywords: "키워드 필터링(한 줄에 하나씩)",
       captureAdd: "앱 추가",
       filteredTitle: "필터링된 알림",
