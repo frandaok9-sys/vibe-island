@@ -1,0 +1,39 @@
+{
+  "id": "island-webhook",
+  "name": { "zh-CN": "本地 Webhook", "en": "Webhook local" },
+  "description": { "zh-CN": "让脚本、构建和自动化通过 127.0.0.1 把通知和任务推到岛上", "en": "Tus scripts, builds y automatizaciones mandan avisos y tareas a la isla por 127.0.0.1" },
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "runtime": { "command": "island-webhook.exe" },
+  "permissions": ["network", "write-home-files", "sessions", "notifications"],
+  "contributes": ["sessions", "notifications"],
+  "settings": [
+    {
+      "key": "port",
+      "label": { "zh-CN": "端口", "en": "Puerto" },
+      "description": { "zh-CN": "只监听 127.0.0.1", "en": "Solo escucha en 127.0.0.1" },
+      "type": "number",
+      "default": "47321",
+      "min": 1024,
+      "max": 65535
+    },
+    {
+      "key": "token",
+      "label": { "zh-CN": "自定义令牌", "en": "Token propio" },
+      "description": { "zh-CN": "留空则自动生成，保存在 %LOCALAPPDATA%\\VibeIsland\\webhook.json", "en": "Vacío = se genera solo y queda en %LOCALAPPDATA%\\VibeIsland\\webhook.json" },
+      "type": "secret",
+      "default": ""
+    },
+    {
+      "key": "task_alerts",
+      "label": { "zh-CN": "任务结束时提醒", "en": "Avisar cuando termina una tarea" },
+      "type": "toggle",
+      "default": true
+    }
+  ],
+  "actions": [
+    { "id": "test", "label": { "zh-CN": "发送测试通知", "en": "Enviar aviso de prueba" } },
+    { "id": "show-config", "label": { "zh-CN": "查看地址与令牌", "en": "Ver URL y token" } },
+    { "id": "clear", "label": { "zh-CN": "清空通知与任务", "en": "Borrar avisos y tareas" } }
+  ]
+}

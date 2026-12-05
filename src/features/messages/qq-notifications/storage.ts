@@ -2,7 +2,7 @@ export const ENABLED_KEY = "fly-island-qq-notifications-enabled";
 export const ACCESS_REQUESTED_KEY = "fly-island-qq-notification-access-requested";
 
 export function isQQNotificationsEnabled() {
-  return window.localStorage.getItem(ENABLED_KEY) !== "false";
+  return window.localStorage.getItem(ENABLED_KEY) === "true";
 }
 
 export function saveQQNotificationsEnabled(enabled: boolean) {

@@ -12,8 +12,8 @@ test("locale detection respects language preference order and regional tags", ()
   assert.equal(detectLocale(["es-CR", "en-US"]), "es");
   assert.equal(detectLocale(["ja-JP"]), "ja");
   assert.equal(detectLocale(["ko-KR"]), "ko");
-  assert.equal(detectLocale(["de-DE"]), "zh-CN");
-  assert.equal(detectLocale([]), "zh-CN");
+  assert.equal(detectLocale(["de-DE"]), "es");
+  assert.equal(detectLocale([]), "es");
 });
 
 test("stored locale validation rejects prototype keys and malformed values", () => {

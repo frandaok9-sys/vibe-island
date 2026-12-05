@@ -20,8 +20,8 @@ export const TRANSLATIONS: Record<LocaleCode, Translations> = {
 
 export const LOCALE_CODES = Object.keys(TRANSLATIONS) as LocaleCode[];
 
-/** The project is Chinese-first, so an unrecognized system locale stays on zh-CN. */
-export const FALLBACK_LOCALE: LocaleCode = "zh-CN";
+/** Vibe Island fork: Spanish-first, so an unrecognized system locale falls back to Spanish. */
+export const FALLBACK_LOCALE: LocaleCode = "es";
 
 export function isLocaleCode(value: unknown): value is LocaleCode {
   return (

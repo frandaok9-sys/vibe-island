@@ -7,6 +7,6 @@ test("the remembered page must be one the island keeps; anything else falls back
     assert.equal(normalizeLastPage(page), page);
   }
   for (const bad of ["clipboard", "settings", "", null, 1, "Music", {}]) {
-    assert.equal(normalizeLastPage(bad), "todo");
+    assert.equal(normalizeLastPage(bad), "agents");
   }
 });

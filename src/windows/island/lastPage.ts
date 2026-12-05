@@ -8,7 +8,7 @@ export const LAST_PAGE_KEY = "fly-island-last-page";
 const REMEMBERED_PAGES: readonly IslandPage[] = ["todo", "music", "shelf", "qq", "agents", "translation"];
 
 export function normalizeLastPage(value: unknown): IslandPage {
-  return REMEMBERED_PAGES.find((page) => page === value) ?? "todo";
+  return REMEMBERED_PAGES.find((page) => page === value) ?? "agents";
 }
 
 export function loadLastPage(): IslandPage {

@@ -7,7 +7,8 @@ import { normalizeSettings } from "../../src/features/appearance/settings.ts";
 
 test("official market packages keep their entries with developer mode off", () => {
   assert.equal(MAIL_OTP_ENABLED, false);
-  assert.equal(PLUGINS_ENABLED, false);
+  // Vibe Island fork ships with the plugin host on, so the local webhook connector can load.
+  assert.equal(PLUGINS_ENABLED, true);
   assert.equal(SETTINGS_CATEGORIES.includes("plugins"), true);
   assert.equal(SETTINGS_GROUPS.some((group) => group.categories.includes("plugins")), true);
   assert.equal(settingsCategoryFor("plugins"), "plugins");

@@ -14,11 +14,12 @@ export function saveCommunityInviteSeen() {
   if (writeString(COMMUNITY_INVITE_SEEN_KEY, "true")) window.dispatchEvent(new Event(COMMUNITY_INVITE_SEEN_EVENT));
 }
 
-// Whether the island checks, downloads and installs updates by itself; on unless turned off.
+// Whether the island checks, downloads and installs updates by itself. Vibe Island fork: off unless
+// turned on, because the update feed is upstream fly-island and would replace this fork.
 export const AUTO_UPDATE_KEY = "fly-island-auto-update";
 
 export function loadAutoUpdate(): boolean {
-  return readString(AUTO_UPDATE_KEY) !== "false";
+  return readString(AUTO_UPDATE_KEY) === "true";
 }
 
 export function saveAutoUpdate(enabled: boolean) {
@@ -42,7 +43,7 @@ export function loadGithubMirrorPolicy(): GithubMirrorPolicy {
       return { enabled: value.enabled, site: typeof value.site === "string" ? value.site : null };
     }
   }
-  return { enabled: true, site: null };
+  return { enabled: false, site: null };
 }
 
 export function saveGithubMirrorPolicy(policy: GithubMirrorPolicy) {

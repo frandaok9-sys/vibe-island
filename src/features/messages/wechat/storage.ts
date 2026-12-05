@@ -5,7 +5,7 @@ const PREVIEW_KEY = "fly-island-wechat-message-preview-enabled";
 const HIDE_MINIMIZED_TASKBAR_KEY = "fly-island-wechat-hide-minimized-taskbar";
 
 export function isWeChatRemindersEnabled() {
-  return readString(ENABLED_KEY) !== "false";
+  return readString(ENABLED_KEY) === "true";
 }
 
 export function saveWeChatRemindersEnabled(enabled: boolean) {

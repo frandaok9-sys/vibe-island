@@ -2,6 +2,7 @@
 members = [
     "sdk",
     "example-hello",
+    "island-webhook",
     "kimi",
     "grok-bot",
     "gemini",
