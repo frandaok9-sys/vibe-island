@@ -120,8 +120,12 @@ if (!runChecks) {
     await wait(200);
     const expanded = document.querySelector<HTMLElement>(".island__expanded");
     check(Boolean(expanded), "clicking collapsed pill expands the island");
-    const expandedText = expanded?.textContent ?? "";
-    check(expandedText.includes(t.todo.welcome), "expanded todo view shows the welcome todo");
+    // Vibe Island fork: the island opens on the AI agents page; the welcome todo waits on the todo page.
+    check(expanded?.classList.contains("island--agents") || document.querySelector(".island--agents"), "first expand opens the AI agents page");
+    await act(async () => { document.querySelector<HTMLButtonElement>(".dot-button--todo")?.click(); });
+    await wait(200);
+    const expandedText = document.querySelector<HTMLElement>(".island__expanded")?.textContent ?? "";
+    check(expandedText.includes(t.todo.welcome), "todo view shows the welcome todo");
     document.documentElement.dataset.testResult = "passed";
   } catch (error) {
     results.push(`FAIL ${String(error)}`);

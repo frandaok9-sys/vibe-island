@@ -72,7 +72,7 @@ localStorage.setItem("fly-island-settings", JSON.stringify({
   ...(query.get("layout") ? { collapsedLayout: query.get("layout")!.split(",") } : {}),
 }));
 // A colour of the user's own survives the one-time colour refresh (storage.ts) as it would for a real user.
-if (query.has("bg")) localStorage.setItem("fly-island-color-refresh-v1", "1");
+if (query.has("bg")) localStorage.setItem("fly-island-color-refresh-v1", "1"); if (query.has("update")) localStorage.setItem("fly-island-auto-update", "true");
 if (query.has("detached")) localStorage.setItem("fly-island-position", JSON.stringify({ x: 300, y: 60 }));
 
 let revision = 0;
@@ -95,9 +95,9 @@ mockIPC((command, payload) => {
     case "get_file_shelf": return { items: empty ? [] : TOUR_SHELF };
     case "list_agent_sessions": return empty || query.has("autoWidth") ? [] : tourSessions(args.native);
     case "get_kimi_usage": return empty ? null : TOUR_KIMI_USAGE; case "get_zcode_usage": return null;
-    case "agent_sessions_in_front": return [];
+    case "agent_sessions_in_front": case "get_plugins_index": case "get_plugin_installs": return [];
     case "agent_approval_pending": return [];
-    case "list_plugin_views": return { views: [], status: [] };
+    case "list_plugin_views": return { views: [], status: [] }; case "get_plugins": return { registry: { installed: {}, developerMode: false, indexUrl: "" }, live: {} };
     case "get_agent_status": return { codex: { phase: "idle", updatedAt: 0 }, claudeCode: { phase: empty ? "idle" : "running", updatedAt: Date.now() }, updatedAt: Date.now(), statusPath: "" };
     case "get_media_state":
     case "media_play_pause":
