@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, normalizeSettings } from "./settings.ts";
-import { FIRST_LAUNCH_SETTINGS, VIBE_SIMPLE_SETTINGS } from "./settingsDefaults.ts";
+import { FIRST_LAUNCH_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_SIMPLE_SETTINGS } from "./settingsDefaults.ts";
 import { COLLAPSED_CORNER_RADIUS, DEFAULT_ISLAND_CORNER_RADIUS } from "./settingsLimits.ts";
 import type { IslandSettings } from "./types";
 import { readJson, readString, writeJson, writeString } from "../../lib/storage.ts";
@@ -17,6 +17,7 @@ export const COLOR_BACKUP_KEY = "fly-island-color-backup";
 export const COLOR_PRESETS_KEY = "fly-island-color-presets";
 export const VIBE_LOOK_MIGRATION_KEY = "fly-island-vibe-look-v1";
 export const VIBE_SIMPLE_MIGRATION_KEY = "fly-island-vibe-simple-v1";
+export const VIBE_FOCUS_MIGRATION_KEY = "fly-island-vibe-focus-v2";
 
 /** Called inside the shared startup lock, before any window reads its settings. */
 export function migrateMusicPageStyle(): void {
@@ -57,11 +58,21 @@ export function migrateVibeLook(): void {
  * the AI plugins nobody chose in the same pass.
  */
 export function migrateVibeSimple(): boolean {
-  if (readString(VIBE_SIMPLE_MIGRATION_KEY) === "1") return false;
+  return migrateOnce(VIBE_SIMPLE_MIGRATION_KEY, VIBE_SIMPLE_SETTINGS);
+}
+
+/** Vibe Island fork, second pass, once: a saved profile takes VIBE_FOCUS_SETTINGS (smaller open island, song peek, side notices, mail off). */
+export function migrateVibeFocus(): boolean {
+  return migrateOnce(VIBE_FOCUS_MIGRATION_KEY, VIBE_FOCUS_SETTINGS);
+}
+
+/** Writes `patch` over a saved, readable settings object once; true only on the run that did it. */
+function migrateOnce(key: string, patch: Partial<IslandSettings>): boolean {
+  if (readString(key) === "1") return false;
   const archived = readJson(STORAGE_KEY);
   if (archived && typeof archived === "object" && !Array.isArray(archived)
-    && !writeJson(STORAGE_KEY, { ...archived, ...VIBE_SIMPLE_SETTINGS })) return false;
-  return writeString(VIBE_SIMPLE_MIGRATION_KEY, "1");
+    && !writeJson(STORAGE_KEY, { ...archived, ...patch })) return false;
+  return writeString(key, "1");
 }
 
 export function loadSettings(): IslandSettings {

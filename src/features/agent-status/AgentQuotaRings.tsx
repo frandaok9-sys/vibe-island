@@ -1,9 +1,10 @@
 import { useTranslation } from "../../i18n";
 import type { AgentProvider, AgentUsage } from "./api";
-import { isStale, percentLeft, quotaRings, untilReset, usageLineCount, windowLabel, windowSummary, type AgentUsages } from "./usage";
+import { isStale, quotaRings, usageLineCount, windowLabel, windowSummary, type AgentUsages } from "./usage";
 import { useAgentUsages } from "./useAgentUsages";
 import { DshProblemNote, DshQuotaRing } from "./DshQuotaRing";
 import { QuotaRings } from "./QuotaRings";
+import { QuotaBars } from "./QuotaBars";
 import { RelayQuotaRings } from "./RelayQuotaRing";
 import { WorkbuddyQuotaRing } from "./WorkbuddyQuotaRing";
 import { AGENT_PROVIDER_LABELS } from "./status";
@@ -40,24 +41,21 @@ function AgentQuota({ provider, usage, now }: { provider: AgentProvider; usage: 
   const label = provider === "claudeCode" ? text.label : provider === "codex" ? text.codexLabel : AGENT_PROVIDER_LABELS[provider];
   const stale = isStale(usage, now);
   const ringWindows = [rings.outer, rings.inner].flatMap((window) => (window ? [windowSummary(windowLabel(usage, window, text), window, now, text)] : []));
-  const hint = (window: typeof rings.outer, fallback: string) => {
-    if (!window) return text.ringUnknown(fallback);
-    const label = window === usage.sevenDay ? text.weekly : windowLabel(usage, window, text);
-    const remaining = text.ringHint(label, percentLeft(window));
-    const reset = untilReset(window.resetsAt, now);
-    return reset ? `${remaining} · ${text.resetsIn(reset)}` : remaining;
-  };
+  // Vibe Island fork: words and bars instead of the logo between arcs (QuotaBars.tsx).
+  const bar = (window: typeof rings.outer, fallback: string) => ({
+    label: window ? (window === usage.sevenDay ? text.sevenDay : windowLabel(usage, window, text)) : fallback,
+    used: window ? window.used : null,
+  });
+  const bars = [bar(rings.outer, text.fiveHour), bar(rings.inner, text.sevenDay)];
+  const hints = [rings.outer, rings.inner].map((window, index) =>
+    window ? windowSummary(bars[index].label, window, now, text) : text.ringUnknown(bars[index].label));
   return (
-      <QuotaRingPair
-        provider={provider}
-        outer={rings.outer ? percentLeft(rings.outer) : null}
-        inner={rings.inner ? percentLeft(rings.inner) : null}
-        stale={stale}
-        label={text.rings(label, ringWindows)}
-        hints={[hint(rings.outer, text.fiveHour), hint(rings.inner, text.weekly)]}
-      />
+    <QuotaBars provider={provider} name={SHORT_NAMES[provider] ?? AGENT_PROVIDER_LABELS[provider]} bars={bars}
+      stale={stale} label={text.rings(label, ringWindows)} hints={hints} />
   );
 }
+
+const SHORT_NAMES: Partial<Record<AgentProvider, string>> = { claudeCode: "Claude", codex: "Codex" };
 
 /**
  * One agent's arcs and logo, with a single keyboard-accessible hover target.

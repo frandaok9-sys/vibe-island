@@ -12,6 +12,8 @@ export type MessagesText = {
   markAllRead: string;
   markAllReadFailed: string;
   newMessage: string;
+  /** The side notice's time (Vibe Island fork). */
+  now: string;
   newMail: string;
   wechatPreview: string;
   telegramNoMessages: string;
@@ -61,6 +63,7 @@ export const zhCN: MessagesText = {
   markAllRead: "全部标为已读",
   markAllReadFailed: "部分邮件未能标为已读，请重试。",
   newMessage: "收到一条新消息",
+  now: "现在",
   newMail: "收到一封新邮件",
   wechatPreview: "你收到了一条消息",
   telegramNoMessages: "暂无新消息",
@@ -109,6 +112,7 @@ export const en: MessagesText = {
   markAllRead: "Mark all read",
   markAllReadFailed: "Some messages could not be marked read. Try again.",
   newMessage: "New message",
+  now: "now",
   newMail: "New email",
   wechatPreview: "You received a message",
   telegramNoMessages: "No new messages",

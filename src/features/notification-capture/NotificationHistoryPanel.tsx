@@ -2,9 +2,16 @@ import { useEffect, useState } from "react";
 import { CheckCheck, X } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { getNotificationHistory, clearNotificationHistory, removeCaptured, listenCaptureChanged, type Captured } from "./api";
+import { capturedNotice } from "./capturedNotice";
+import { NoticeTile } from "./NoticeTile";
+import { noticeAppNamed } from "./noticeApps";
 import "./NotificationHistoryPanel.css";
 
-/** The island's right-most page: every captured notification, persisted, newest first. */
+/**
+ * The island's notices page: every captured notification, persisted, newest first. Vibe Island
+ * fork: each row is named after its app or site (WhatsApp, Mercado Libre…) with its tile, as a
+ * phone's notification list, and an empty page says where notices come from.
+ */
 export function NotificationHistoryPanel() {
   const t = useTranslation();
   const [items, setItems] = useState<Captured[]>([]);
@@ -19,6 +26,7 @@ export function NotificationHistoryPanel() {
     }).catch(() => {});
     return () => { cancelled = true; off?.(); };
   }, []);
+  const text = t.settings.messageSources;
   return (
     <div className="nh-panel">
       <div className="nh-panel__head">
@@ -28,21 +36,32 @@ export function NotificationHistoryPanel() {
           <CheckCheck size={16} strokeWidth={1.5} absoluteStrokeWidth />
         </button>
       </div>
-      {items.length === 0 ? <p className="nh-panel__empty">{t.settings.messageSources.historyEmpty}</p> : (
+      {items.length === 0 ? (
+        <div className="nh-panel__empty">
+          <strong>{text.historyEmpty}</strong>
+          <span>{text.historyHint}</span>
+        </div>
+      ) : (
         <div className="nh-panel__list" role="list">
-          {items.map((h) => (
-            <div className="nh-row" key={h.id} role="listitem">
-              <div className="nh-row__text">
-                <span className="nh-row__title">{h.title || h.appId}</span>
-                <span className="nh-row__meta">{h.appId} · {new Date(h.createdAt).toLocaleTimeString(t.localeTag)}</span>
-                {h.body && <span className="nh-row__body">{h.body}</span>}
+          {items.map((item) => {
+            const notice = capturedNotice(item);
+            return (
+              <div className="nh-row" key={item.id} role="listitem">
+                <NoticeTile app={noticeAppNamed(notice.title)} size={28} />
+                <div className="nh-row__text">
+                  <span className="nh-row__head">
+                    <span className="nh-row__title">{notice.title}</span>
+                    <span className="nh-row__meta">{new Date(item.createdAt).toLocaleTimeString(t.localeTag, { hour: "2-digit", minute: "2-digit" })}</span>
+                  </span>
+                  {notice.body && <span className="nh-row__body">{notice.body}</span>}
+                </div>
+                <button className="icon-button nh-row__remove" type="button" aria-label={`${text.captureRemove}: ${notice.title}`}
+                  onClick={() => void removeCaptured(item.id).then(load).catch(() => {})}>
+                  <X size={14} strokeWidth={1.5} absoluteStrokeWidth />
+                </button>
               </div>
-              <button className="icon-button" type="button" aria-label={h.title || h.appId}
-                onClick={() => void removeCaptured(h.id).then(load).catch(() => {})}>
-                <X size={14} strokeWidth={1.5} absoluteStrokeWidth />
-              </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

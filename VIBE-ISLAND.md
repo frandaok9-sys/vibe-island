@@ -10,7 +10,7 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | --- | --- |
 | Idioma por defecto: español (si el sistema está en otro idioma no soportado) | `src/i18n/index.ts` |
 | Abre en la página de **IA / Agentes** en vez de Tareas | `src/windows/island/lastPage.ts` |
-| Avisos de WeChat y QQ apagados por defecto (se pueden prender en Ajustes) | `src/features/messages/*/storage.ts` |
+| Avisos de WeChat, QQ y correo de QQ apagados por defecto (Ajustes → Mensajes → **QQ y WeChat (China)**) | `onboarding/defaults.ts`, `notification-capture/vibeDefaults.ts` |
 | Actualización automática apagada: el canal de updates es el de fly-island y pisaría este fork | `src/features/updater/storage.ts` |
 | Espejos chinos de GitHub apagados por defecto | `src/features/updater/storage.ts` |
 | Host de plugins encendido (`plugins: true`) para poder cargar el webhook | `release-features.json` |
@@ -21,8 +21,15 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | **Solo las IAs que usás**: Codex, DeepSeek, WorkBuddy y los plugins de IA no instalados (Antigravity, Cursor, Kimi…) no aparecen; Ajustes → AI Agent y la tienda de plugins tienen un enlace **Más herramientas de IA** para verlos. Antigravity ya no viene instalado | `AgentSettingsPage.tsx`, `PluginMarket.tsx` |
 | **Reproductor clásico** (carátula, letra centrada y controles) en vez del tocadiscos; el vinilo sigue en Ajustes → Música → Estilo | `settingsDefaults.ts` |
 | **Espacio = reproducir / pausar** con la página de música abierta (la isla toma el teclado mientras el cursor está encima) | `features/media/useSpacePlayPause.ts` |
+| **Aro de uso** alrededor del punto de la isla cerrada: cuánto llevás usado de Claude (ventana de 5 h, o la semanal si la de 5 h no está al día). Amarillo desde 50 %, rojo desde 85 %; el número aparece al pasar el mouse | `windows/island/UsageRing.tsx` |
+| **Uso legible** en la página de IA: "Claude 5h ▰▱ 18 % · 7d ▰▱ 42 %" en vez del logo entre dos arcos | `agent-status/QuotaBars.tsx` |
+| **Logo de Claude en blanco**, sin el cuadradito naranja, junto al título del chat y en cada sesión | `agent-status/AgentProviderIcon.tsx` |
+| **La canción aparece solo un momento** (unos 6 s) cuando cambia de tema, y después la isla vuelve a lo suyo. Se cambia en Ajustes → Música | `features/media/useSongPeek.ts` |
+| **Isla abierta un 10 % más chica** | `settingsDefaults.ts` (`VIBE_FOCUS_SETTINGS`) |
+| **Avisos para todo público**: la isla captura las notificaciones de Chrome/Edge (WhatsApp Web, Gmail, Mercado Libre, Tienda Nube…), Outlook, Thunderbird, Teams, Telegram, Discord, Slack y Enlace Móvil (las del celular). La página **Avisos** las lista con el nombre de la app y un iconito de letra | `notification-capture/noticeApps.ts`, `vibeDefaults.ts`, `NotificationHistoryPanel.tsx` |
+| **Aviso lateral claro** (prueba): cada aviso nuevo sale por la derecha de la isla en una tarjeta blanca tipo iPhone, sin agrandar la isla. Es solo para leer (los clics pasan de largo); se apaga en Ajustes → Mensajes | `windows/island/SideNotice.tsx` |
 
-Si ya habías abierto la isla antes, al primer arranque de esta versión se pasa sola a negro con curvas y a la disposición simple: reproductor clásico, sin Tareas, Archivos, Traducción ni historial del portapapeles, sin Antigravity y solo con el anillo de cuota de Claude Code. Pasa una sola vez; después respeta lo que elijas en Ajustes.
+Si ya habías abierto la isla antes, al primer arranque de esta versión se pasa sola a negro con curvas y a la disposición simple: reproductor clásico, sin Tareas, Archivos, Traducción ni historial del portapapeles, sin Antigravity y solo con el anillo de cuota de Claude Code. En una segunda tanda también achica la isla abierta, deja la canción solo al cambiar de tema, prende el aviso lateral, apaga QQ, WeChat y el correo, y prende la captura de notificaciones de las apps de arriba. Cada tanda pasa una sola vez; después respeta lo que elijas en Ajustes.
 
 Lo que ya traía fly-island y se mantiene: control de música con carátula, progreso y letras sincronizadas; sesiones de Claude Code (y Codex, Cursor…) con estado, aprobación de permisos desde la isla y anillos de cuota; portapapeles; estante de archivos; traducción.
 
@@ -40,6 +47,16 @@ pnpm tauri build --bundles nsis   # instalador (unos 20 min la primera vez)
 Instalador: `src-tauri\target\release\bundle\nsis\fly-island_3.6.4_x64-setup.exe`. El ejecutable suelto, sin instalar: `src-tauri\target\release\fly-island.exe`. Mantiene el nombre y el identificador de fly-island (`com.flyisland.app`), así que comparte datos y ajustes con un fly-island original si lo tuvieras instalado.
 
 El proyecto vive en `C:\dev\vibe-island` y no en el Escritorio a propósito: el Escritorio está en OneDrive, y `node_modules` + `target` son gigas que OneDrive sincronizaría todo el tiempo.
+
+## Recibir WhatsApp, Mercado Libre y Tienda Nube en la isla
+
+La isla lee las notificaciones que ya llegan a Windows; no se conecta a ninguna cuenta.
+
+1. **Permiso de Windows**: la primera vez Windows pregunta si la isla puede leer notificaciones. Si no apareció, Ajustes → Mensajes → **Abra la configuración de notificaciones de Windows**.
+2. **En la compu (Chrome)**: entrá a web.whatsapp.com, Gmail, Mercado Libre y el panel de Tienda Nube, y aceptá "Mostrar notificaciones" en cada sitio.
+3. **Del celular**: abrí **Enlace Móvil** (Phone Link) y vinculá el teléfono con notificaciones activadas. Lo que te llegue al celular (WhatsApp, la app de Mercado Libre, la de Tienda Nube, Instagram…) aparece también en la isla.
+
+Para sumar o sacar apps: Ajustes → Mensajes → **Captura de notificaciones de Windows**.
 
 ## Conectar Claude Code
 

@@ -23,24 +23,26 @@ export async function checkWorkbuddyRing(root: Root, sessions: AgentSessionSumma
   await render(data);
   const rings = [...fixture.querySelectorAll<HTMLElement>(".agent-quota__agent")];
   const workbuddy = rings[3];
-  check(rings.length === 4 && rings.every((ring) => Math.abs(ring.getBoundingClientRect().top - rings[0].getBoundingClientRect().top) < 1 &&
-    ring.getBoundingClientRect().right <= fixture.getBoundingClientRect().right), "四个来源的额度环在最大字号下同排显示");
+  // Vibe Island fork: Claude and Codex read as words and bars (QuotaBars.tsx), so the row can scroll sideways.
+  check(rings.length === 4 && rings.every((ring) => Math.abs(ring.getBoundingClientRect().top - rings[0].getBoundingClientRect().top) < 1),
+    "四个来源的额度在最大字号下同排显示");
   check(workbuddy?.querySelector("button")?.getAttribute("aria-label") === "125.5 积分" && workbuddy.getAttribute("aria-label")?.includes("剩余 125.5 / 500 积分") &&
     workbuddy.querySelectorAll(".quota-rings__track").length === 2 && workbuddy.querySelectorAll(".quota-rings__fill").length === 2,
     "WorkBuddy 内外两环随剩余比例一起变，显示官网剩余积分，详情可被读屏读取");
-  // Every source draws the same two rings at Claude's size, whatever it knows.
+  // Every balance source draws the same two rings, whatever it knows.
   const box = (ring: HTMLElement) => ring.querySelector("svg")!.getBoundingClientRect();
   const radii = (ring: HTMLElement) => [...ring.querySelectorAll(".quota-rings__track")].map((arc) => arc.getAttribute("d")).join();
-  check(rings.every((ring) => box(ring).width === box(rings[0]).width && box(ring).height === box(rings[0]).height && radii(ring) === radii(rings[0])),
-    `四个来源的额度环一样大（${rings.map((ring) => `${box(ring).width}:${radii(ring)}`).join(" / ")}）`);
+  const drawn = rings.filter((ring) => ring.querySelector("svg"));
+  check(drawn.length === 2 && drawn.every((ring) => box(ring).width === box(drawn[0]).width && box(ring).height === box(drawn[0]).height && radii(ring) === radii(drawn[0])),
+    `余额来源的额度环一样大（${drawn.map((ring) => `${box(ring).width}:${radii(ring)}`).join(" / ")}）`);
   check(getComputedStyle(workbuddy).getPropertyValue("--quota-base").trim() === "#43b4a5"
     && getComputedStyle(rings[2]).getPropertyValue("--quota-base").trim() === "#e8609a", "WorkBuddy 用青色，DSH 换成玫红");
   // A window past its reset (the app closed for a while) is unknown: still a whole, dim outer ring.
   await render({ ...data, claude: data.claude && { ...data.claude, fiveHour: null, sevenDay: { name: "", used: 40, resetsAt: null } } });
   const claude = fixture.querySelector<HTMLElement>(".agent-quota__agent--claudeCode");
-  const outerFill = claude?.querySelector(".quota-rings__fill");
-  check(outerFill?.getAttribute("d")?.startsWith("M 2.34 9.41") && outerFill.classList.contains("quota-rings__fill--unknown") && box(claude!).width === box(rings[0]).width,
-    "Claude 的 5 小时窗口未知时外环仍是完整的暗环，大小不变");
+  const windows = [...(claude?.querySelectorAll(".quota-bars__window") ?? [])];
+  check(windows.length === 2 && windows[0].classList.contains("quota-bars__window--unknown") && windows[0].textContent === "5 小时–"
+    && windows[1].textContent === "7 天40%", "Claude 的 5 小时窗口未知时那条显示 –，7 天照常");
   const zero = filterQuotaUsages({ ...data, workbuddy: { ...data.workbuddy, remaining: 0 } }, ["workbuddy"]);
   await render(zero);
   check(fixture.querySelectorAll(".agent-quota__agent").length === 1 && fixture.querySelector(".agent-quota button")?.getAttribute("aria-label") === "0 积分" &&
@@ -51,14 +53,14 @@ export async function checkWorkbuddyRing(root: Root, sessions: AgentSessionSumma
     "全部取消后收掉额度行，会话列表仍显示");
   const agyOnly = { claude: null, codex: null, antigravity: EMPTY_ANTIGRAVITY_USAGE, readAt: usages.readAt };
   await render(agyOnly);
-  check(fixture.querySelector(".agent-provider-mark--antigravity") && fixture.querySelectorAll(".quota-rings__fill--unknown").length === 2,
-    "已启用 AGY 尚无快照时常驻显示 Logo 与暗色弧");
+  check(fixture.querySelector(".agent-quota__agent--antigravity .quota-bars__name") && fixture.querySelectorAll(".quota-bars__window--unknown").length === 2,
+    "已启用 AGY 尚无快照时常驻显示名称与两条空用量条");
   const expired = withoutPastWindows({ ...EMPTY_ANTIGRAVITY_USAGE, updatedAt: usages.readAt - 60_000,
     models: [{ name: "Gemini", used: 75, resetsAt: usages.readAt - 1 }] }, usages.readAt);
   await render({ ...agyOnly, antigravity: expired });
-  check(fixture.querySelector(".agent-quota__agent--antigravity") && fixture.querySelectorAll(".quota-rings__fill--unknown").length === 2
-    && [...fixture.querySelectorAll(".quota-rings__target")].map((target) => target.getAttribute("aria-label")).join() === "5 小时 · 暂无数据, 每周 · 暂无数据",
-    "AGY 缓存窗口已过重置时间时保留暗弧，不再显示旧百分比");
+  check(fixture.querySelector(".agent-quota__agent--antigravity") && fixture.querySelectorAll(".quota-bars__window--unknown").length === 2
+    && [...fixture.querySelectorAll(".quota-bars__target")].map((target) => target.getAttribute("aria-label")).join() === "5 小时 · 暂无数据, 7 天 · 暂无数据",
+    "AGY 缓存窗口已过重置时间时显示空条，不再显示旧百分比");
   fixture.style.removeProperty("--island-font-scale");
 }
 

@@ -259,12 +259,11 @@ async function runChecks() {
     const claudeLabel = claudeRings?.getAttribute("aria-label") ?? "";
     check(claudeRings?.getAttribute("role") === "group" && claudeRings.querySelectorAll("button").length === 1 && claudeLabel.startsWith("Claude 用量")
       && claudeLabel.includes("5 小时 剩余 73%（已用 27%）") && claudeLabel.includes("7 天 剩余 38%（已用 62%）") && claudeLabel.includes("后重置"), `额度环是带读屏名称的图像，读出两个窗口的剩余、已用和重置时间：${claudeLabel}`);
-    const fills = [...(claudeRings?.querySelectorAll<SVGPathElement>(".quota-rings__fill") ?? [])];
-    check(fills.length === 2 && fills[0].getAttribute("d")?.startsWith("M 2.34 9.41") && fills[0].getAttribute("stroke-dasharray") === "73 100"
-      && fills[1].getAttribute("d")?.startsWith("M 2.34 14.59") && fills[1].getAttribute("stroke-dasharray") === "38 100", "上弧为 5 小时，下弧为每周，按剩余比例填充");
-    check(claudeRings?.querySelector(".quota-rings__logo .agent-provider-mark--claudeCode") && !claudeRings.querySelector(".agent-quota__values") && !document.querySelector(".agent-quota__agent--codex"), "纯 Logo 居中，移除底板和旁边的百分比；无数据的 Codex 不显示");
-    const ringsSize = claudeRings!.querySelector("svg")!.getBoundingClientRect();
-    check(ringsSize.width === 24 && ringsSize.height === 24, "额度环 24px，中央展示没有底板的品牌标志");
+    // Vibe Island fork: words and two bars that fill as each window is used (QuotaBars.tsx).
+    const fills = [...(claudeRings?.querySelectorAll<HTMLElement>(".quota-bars__fill") ?? [])].map((fill) => fill.style.getPropertyValue("--quota-used"));
+    check(fills.join() === "27%,62%" && claudeRings?.querySelector(".quota-bars__name")?.textContent === "Claude", `名称加两条用量条（5 小时、7 天），按已用比例填充：${fills.join()}`);
+    check(!claudeRings?.querySelector(".quota-rings") && !document.querySelector(".agent-quota__agent--codex"), "不再画 Logo 和弧；无数据的 Codex 不显示");
+    check(claudeRings!.getBoundingClientRect().height === 24, "用量组 24px 高，和原来的环同一行高");
     const listFits = () => { const list = document.querySelector<HTMLElement>(".agent-sessions__list")!; return list.scrollHeight <= list.clientHeight + 1; };
     check(listFits(), "加上额度环那一行后，设为 3 条时仍放下 3 个会话");
     await checkQuotaHover(claudeRings!, check);
@@ -285,8 +284,8 @@ async function runChecks() {
     check(usageLineCount(usages) === 1 && document.querySelectorAll(".agent-quota").length === 1 && pair.length === 2
       && pair[0].getBoundingClientRect().top === pair[1].getBoundingClientRect().top, "两个 agent 的额度环在同一行");
     check(pair[1].getAttribute("aria-label") === "Codex 用量；5 小时 剩余 91%（已用 9%）；7 天 剩余 9%（已用 91%） · 2 天 0 小时后重置", `Codex 的环读出剩余、已用和重置时间：${pair[1].getAttribute("aria-label")}`);
-    check(pair[0].querySelectorAll(".quota-rings__fill--unknown").length === 1 && pair[0].querySelector(".quota-rings__target")?.getAttribute("aria-label")?.endsWith("每周 · 暂无数据"), "每周未知时下弧保持暗色，提示明确无数据");
-    const stroke = (element: HTMLElement) => getComputedStyle(element.querySelector(".quota-rings__fill")!).stroke;
+    check(pair[0].querySelectorAll(".quota-bars__window--unknown").length === 1 && pair[0].querySelector(".quota-bars__target")?.getAttribute("aria-label")?.endsWith("7 天 · 暂无数据"), "每周未知时那条显示 –，提示明确无数据");
+    const stroke = (element: HTMLElement) => getComputedStyle(element.querySelector(".quota-bars__fill")!).backgroundColor;
     const [[cr, , cb], [xr, , xb]] = pair.map((element) => (stroke(element).match(/[\d.]+/g) ?? []).map(Number));
     check(cr > cb && xb > xr, `Claude 的环是橙色，Codex 的是蓝色：${stroke(pair[0])} / ${stroke(pair[1])}`);
     check(listFits(), "两个 agent 的额度环时，设为 3 条仍放下 3 个会话");

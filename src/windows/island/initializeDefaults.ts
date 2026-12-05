@@ -1,8 +1,8 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { migrateMusicPageStyle, migrateVibeLook, migrateVibeSimple } from "../../features/appearance/storage.ts";
+import { migrateMusicPageStyle, migrateVibeFocus, migrateVibeLook, migrateVibeSimple } from "../../features/appearance/storage.ts";
 import { getClipboardHistory, setClipboardHistorySettings } from "../../features/clipboard/api.ts";
 import { setAppLogEnabled } from "../../features/diagnostics/api.ts";
-import { captureShopNoticesOnce } from "../../features/notification-capture/vibeDefaults.ts";
+import { captureNoticesOnce } from "../../features/notification-capture/vibeDefaults.ts";
 import { captureFirstLaunch } from "../../features/onboarding/firstLaunch.ts";
 import { FIRST_LAUNCH_APP_LOG_ENABLED, FIRST_LAUNCH_CLIPBOARD } from "../../features/onboarding/defaults.ts";
 import { completeFirstLaunchDefaults, seedFirstLaunchDefaults } from "../../features/onboarding/storage.ts";
@@ -32,8 +32,9 @@ export async function initializeFirstLaunchDefaults(mainWindow: boolean): Promis
     migrateVibeLook();
     // Antigravity came installed with every new profile; the simpler island lists only chosen tools.
     if (migrateVibeSimple() && loadInstalledNativePlugins().antigravity) saveNativePluginInstalled("antigravity", false);
+    migrateVibeFocus();
     captureFirstLaunch(firstLaunch);
-    if (mainWindow) await Promise.all([turnOffClipboardHistoryOnce(firstLaunch), captureShopNoticesOnce()]);
+    if (mainWindow) await Promise.all([turnOffClipboardHistoryOnce(firstLaunch), captureNoticesOnce()]);
     if (!mainWindow || !firstLaunch) return;
     // Consume before the asynchronous calls: a restart must never overwrite a later user choice.
     if (!completeFirstLaunchDefaults()) return;

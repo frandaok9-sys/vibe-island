@@ -30,6 +30,7 @@ import { useCollapsedWidthMotion } from "./useCollapsedWidthMotion";
 import { useMessageNotice } from "./useMessageNotice";
 import { useGameMode } from "./useGameMode";
 import { useMusicGrace } from "./useMusicGrace";
+import { useSongPeek } from "../../features/media/useSongPeek";
 import { useIslandKeyboard } from "./useIslandKeyboard";
 import { useHeaderWheelPages } from "./useHeaderWheelPages";
 import { wheelPageOrder } from "./wheelPages";
@@ -53,6 +54,8 @@ import { useIslandMemoryPressure } from "./useIslandMemoryPressure";
 import { useIslandPickerOpen } from "../../lib/islandPicker";
 import { usePluginAlerts } from "./usePluginAlerts";
 import { TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT } from "./layout";
+import { UsageRingContext } from "./UsageRing";
+import { SideNotice } from "./SideNotice";
 // Must stay the last import: IslandApp.css overrides the feature styles above.
 import "./IslandApp.css";
 
@@ -100,7 +103,11 @@ export function IslandApp() {
   const { lines: collapsedLyrics } = useLyrics(media.mediaState, settings, songPlaying);
   // "Stay out while music plays" follows the media session itself, not the lyric line.
   const musicHoldsIsland = useMusicGrace(settings.musicEnabled && media.mediaState.playbackStatus === "playing");
-  const cover = settings.collapsedShowCover && songPlaying ? media.mediaState.thumbnail : null;
+  // Vibe Island fork: a new song shows for a moment (cover, title and artist), then makes way.
+  const songPeek = useSongPeek(settings.collapsedSongPeek && songPlaying && media.mediaState.playbackStatus === "playing"
+    ? `${media.mediaState.title}
+${media.mediaState.artist}` : null);
+  const cover = (settings.collapsedShowCover || songPeek) && songPlaying ? media.mediaState.thumbnail : null;
   const { agentVisualState, agentStatusLabel } = useAgentIndicator(agentStatus, settings, activeAgentSessionCount, agentSessions, t);
 
   const { messageSource, setMessageSource, openMessages } = useMessageView(qqMail.closeReader, openIslandPage);
@@ -133,7 +140,9 @@ export function IslandApp() {
   const lyricsPreview = previewAllowed && navigation.previewMode === "lyrics" && settings.musicEnabled;
   const todoIconPreview = previewAllowed && navigation.previewMode === "todoIcon";
   const widthPreview = previewAllowed ? previewCollapsedWidth(navigation.previewRequest, settings) : undefined;
-  const preview = realPreview ?? (previewAllowed && navigation.previewMode === "message" ? {
+  // Vibe Island fork: with side notices a message shows in a light card beside the island (SideNotice).
+  const sidePreview = settings.sideNotices ? realPreview : null;
+  const preview = (sidePreview ? null : realPreview) ?? (previewAllowed && navigation.previewMode === "message" ? {
     source: "plugin" as const, title: t.settings.messageSources.previewSampleTitle,
     body: t.settings.messageSources.previewSampleBody, receivedAt: 0,
   } : null);
@@ -144,7 +153,8 @@ export function IslandApp() {
       settings.todoEnabled ? settings : { ...settings, showIdleTodoCount: false },
       !collapsed || !settings.showCollapsedText || hasMessagePreview,
       agentSession?.title ?? null,
-      { lyricsPlaying: songPlaying, lyricsAvailable: Boolean(collapsedLyrics?.some((line) => line.text.trim())), lyricsPreview, todoIconPreview, widthPreview,
+      { lyricsPlaying: settings.collapsedSongPeek ? songPeek : songPlaying, lyricsAvailable: Boolean(collapsedLyrics?.some((line) => line.text.trim())),
+        lyricsPreview: lyricsPreview || (songPeek && !hasMessagePreview), todoIconPreview, widthPreview,
         centeredClockPreview: previewAllowed && navigation.previewMode === "centeredClock",
         agentActive: activeAgentSessionCount > 0 || agentVisualState === "running" || Boolean(agentStatus.others?.some((agent) => agent.phase === "running")),
         runningAgents, agentPeekAllowed: collapsed && !hasMessagePreview,
@@ -272,6 +282,7 @@ export function IslandApp() {
 
   return (
     <main className={`stage stage--font-${settings.fontFamily}`} data-tone={colors.tone} data-live-width={liveWidth || undefined} style={stageStyle}>
+      <UsageRingContext value={settings.agentStatusEnabled && settings.agentShowUsage ? agentUsages.claude : null}>
       <IslandShell
         qqMail={qqMail}
         qqNotifications={qqNotifications}
@@ -297,7 +308,7 @@ export function IslandApp() {
         widthMoving={widthMotion.enabled}
         brandText={idleDisplay.brand}
         pendingText={idleDisplay.pending}
-        showCollapsedText={settings.showCollapsedText || lyricsPreview}
+        showCollapsedText={settings.showCollapsedText || lyricsPreview || songPeek}
         collapsedTaskTitle={collapsedTaskTitle}
         todoRotation={todoRotation}
         todoTimer={settings.todoEnabled ? collapsedTimer : null}
@@ -305,7 +316,7 @@ export function IslandApp() {
         todoBadge={todoBadge}
         collapsedItem={collapsedItem}
         onSwitchCollapsedItem={todoIconPreview ? undefined : switchCollapsedItem}
-        collapsedLyrics={collapsedLyrics}
+        collapsedLyrics={settings.collapsedSongPeek ? null : collapsedLyrics}
         lyricsPreview={lyricsPreview}
         collapsedOrder={settings.collapsedLayout}
         collapsedLayout={visibleCollapsedSlots(settings.collapsedLayout, [...settings.collapsedHidden.filter((slot) => !todoIconPreview || slot !== "todoIcon"),
@@ -376,6 +387,8 @@ export function IslandApp() {
           notebookProps={notebookProps}
         />
       </IslandShell>
+      </UsageRingContext>
+      <SideNotice preview={collapsed ? sidePreview : null} />
     </main>
   );
 }

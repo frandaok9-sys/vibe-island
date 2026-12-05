@@ -1,0 +1,48 @@
+/* Vibe Island fork: the usage ring around the collapsed status light (UsageRing.tsx). It fits the
+   light's 23px click target, so the bar's spacing does not change; it takes the island's text colour. */
+.usage-ring {
+  --usage-ring-color: currentColor;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.usage-ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.usage-ring__track,
+.usage-ring__fill {
+  fill: none;
+  stroke-width: 1.6;
+}
+
+.usage-ring__track {
+  stroke: currentColor;
+  stroke-opacity: 0.16;
+}
+
+.usage-ring__fill {
+  stroke: var(--usage-ring-color);
+  stroke-opacity: 0.85;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1), stroke 300ms ease;
+}
+
+.usage-ring--medium { --usage-ring-color: var(--color-warning); }
+.usage-ring--high { --usage-ring-color: var(--color-danger); }
+
+/* An old sample (the Claude app closed for a while) still shows, dimmed, as on the Agent page. */
+.usage-ring--stale > svg { opacity: 0.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .usage-ring__fill { transition: none; }
+}

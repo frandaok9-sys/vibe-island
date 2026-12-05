@@ -1,6 +1,8 @@
 export type SettingsMusicSourcesText = {
   title: string;
   waveformPlayingOnly: string;
+  /** Vibe Island fork. */
+  songPeek: string; songPeekHint: string;
   pageStyle: string;
   pageStyles: {
     classic: string;
@@ -25,6 +27,7 @@ export type SettingsMusicSourcesText = {
 export const zhCN: SettingsMusicSourcesText = {
   title: "播放器顺序",
   waveformPlayingOnly: "仅播放时显示波形",
+  songPeek: "只在换歌时显示歌曲", songPeekHint: "收起的岛上，新歌只显示几秒，之后让位给其他内容。",
   pageStyle: "音乐页样式",
   pageStyles: {
     classic: "经典",
@@ -46,6 +49,7 @@ export const zhCN: SettingsMusicSourcesText = {
 export const en: SettingsMusicSourcesText = {
   title: "Player order",
   waveformPlayingOnly: "Show waveform only during playback",
+  songPeek: "Show the song only when it changes", songPeekHint: "On the collapsed island a new song shows for a few seconds, then makes way.",
   pageStyle: "Music page style",
   pageStyles: {
     classic: "Classic",

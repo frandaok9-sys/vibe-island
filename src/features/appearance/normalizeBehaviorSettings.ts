@@ -75,6 +75,8 @@ export function normalizeBehaviorSettings(settings: LegacyIslandSettings | null 
     ...normalizeBatteryPreferences(settings),
     musicEnabled: settings?.musicEnabled !== false,
     musicWaveformPlayingOnly: settings?.musicWaveformPlayingOnly === true,
+    collapsedSongPeek: settings?.collapsedSongPeek === true,
+  sideNotices: settings?.sideNotices === true,
     musicPageStyle: oneOf(["classic", "vinyl"] as const, settings?.musicPageStyle, DEFAULT_SETTINGS.musicPageStyle),
     agentStatusEnabled: settings?.agentStatusEnabled !== false,
     agentTitleEnabled: settings?.agentTitleEnabled !== false,

@@ -10,8 +10,9 @@ export const FIRST_LAUNCH_STORAGE: Readonly<Record<string, string>> = {
   "fly-island-tray-visible": "true",
   "fly-island-auto-update": "true",
   "fly-island-clipboard-window-pinned": "true",
-  "fly-island-qq-notifications-enabled": "true",
-  "fly-island-wechat-reminders-enabled": "true",
+  // Vibe Island fork: QQ and WeChat are for China; the notices page catches WhatsApp and the rest.
+  "fly-island-qq-notifications-enabled": "false",
+  "fly-island-wechat-reminders-enabled": "false",
   "fly-island-wechat-message-preview-enabled": "false",
   "fly-island-wechat-hide-minimized-taskbar": "false",
   "fly-island-office-im-enabled": JSON.stringify({ dingtalk: true, feishu: true, wecom: true }),

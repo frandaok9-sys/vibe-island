@@ -120,7 +120,7 @@ if (!automated) {
       // General: v3.2.6 adds game mode's "still show notifications"; appearance +3 open and collapsed corners; clipboard +1 storage folder.
       // Todos has two icon rows: the built-in choices and the custom SVG. About 8 -> 9: GitHub acceleration (PR #178).
       // Appearance 29 -> 30: Vibe Island turns the curves on by default, so their size row shows.
-      const maxRows = category === "agents" ? 16 : category === "general" ? 20 : category === "appearance" ? 30 : category === "clipboard" ? 12 : category === "todos" ? 11 : category === "music" ? 12 : category === "about" ? 9 : 8;
+      const maxRows = category === "agents" ? 16 : category === "general" ? 20 : category === "appearance" ? 30 : category === "clipboard" ? 12 : category === "todos" ? 11 : category === "music" ? 13 : category === "about" ? 9 : 8;
       if (category === "clipboard") check([...panel.querySelectorAll("label")].some((label) =>
         label.textContent === "悬停时预览完整内容" && label.control?.matches('[role="switch"]:not(:checked)')),
       "Clipboard hover preview defaults off in settings");

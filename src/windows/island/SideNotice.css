@@ -1,0 +1,98 @@
+/* Vibe Island fork: the light side notice (SideNotice.tsx). A white, slightly frosted card in the
+   way of a phone's banner: the desktop is not blurred behind it (backdrop-filter cannot reach it),
+   so the frost is a near-opaque white with a top highlight, a hairline and a soft shadow. */
+.side-notice {
+  position: absolute;
+  z-index: 0;
+  top: var(--side-notice-top);
+  left: calc(var(--side-notice-left) + 10px);
+  width: 300px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px 11px 10px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(242, 242, 246, 0.93));
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 1),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 10px 28px rgba(0, 0, 0, 0.22),
+    0 2px 6px rgba(0, 0, 0, 0.12);
+  color: #1c1c1e;
+  pointer-events: none;
+  transform-origin: left center;
+  animation: side-notice-in 560ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.side-notice--leaving {
+  animation: side-notice-out 320ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes side-notice-in {
+  from { opacity: 0; transform: translateX(-36px) scale(0.84); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes side-notice-out {
+  to { opacity: 0; transform: translateX(-28px) scale(0.9); filter: blur(3px); }
+}
+
+.side-notice__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.side-notice__text {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 1px;
+}
+
+.side-notice__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.side-notice__sender {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-notice__time {
+  flex: none;
+  color: #8e8e93;
+  font-size: 11.5px;
+}
+
+.side-notice__body {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #3a3a3c;
+  font-size: 13px;
+  line-height: 17px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-notice { animation-name: side-notice-fade; animation-duration: 200ms; }
+  .side-notice--leaving { animation: side-notice-fade 160ms ease reverse both; }
+  @keyframes side-notice-fade { from { opacity: 0; } to { opacity: 1; } }
+}

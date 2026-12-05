@@ -141,6 +141,10 @@ export const DEFAULT_SETTINGS: IslandSettings = {
   ...DEFAULT_BATTERY_PREFERENCES,
   musicEnabled: true,
   musicWaveformPlayingOnly: false,
+  // Vibe Island fork: off here (fly-island's behaviour); VIBE_FOCUS_SETTINGS turns it on.
+  collapsedSongPeek: false,
+  // Off here, where previews grow the island; VIBE_FOCUS_SETTINGS turns it on.
+  sideNotices: false,
   musicPageStyle: "classic",
   agentStatusEnabled: true,
   agentTitleEnabled: true,
@@ -191,6 +195,15 @@ export const VIBE_SIMPLE_SETTINGS: Pick<IslandSettings, "musicPageStyle" | "todo
   agentQuotaSources: ["claudeCode"],
 };
 
+/**
+ * Vibe Island fork (2026-12-05, second pass): the open island a little smaller, the song only
+ * for a moment when it changes rather than the whole time it plays, message previews as a light
+ * card beside the island, and QQ-style mail off (the notices page catches Gmail and Outlook).
+ */
+export const VIBE_FOCUS_SETTINGS: Pick<IslandSettings, "expandedScale" | "collapsedSongPeek" | "sideNotices" | "mailEnabled"> = {
+  expandedScale: 0.9, collapsedSongPeek: true, sideNotices: true, mailEnabled: false,
+};
+
 /** Owner's preferences (2026-11-27), seeded only into a completely new profile. */
 export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   ...DEFAULT_SETTINGS,
@@ -221,4 +234,5 @@ export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   todoVisibleRows: 6,
   clipboardCloseOnBlur: true,
   ...VIBE_SIMPLE_SETTINGS,
+  ...VIBE_FOCUS_SETTINGS,
 };

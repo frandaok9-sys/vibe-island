@@ -132,7 +132,8 @@
   width: calc(14 * var(--u));
   height: calc(14 * var(--u));
   flex: none;
-  border-radius: calc(3 * var(--u));
+  background: currentColor;
+  mask: var(--agent-glyph) center / 92% no-repeat;
 }
 
 .agent-page-preview__usage {
@@ -159,15 +160,38 @@
   --quota-base: #4f8ff7;
 }
 
-.agent-page-preview__quota .quota-rings {
-  width: calc(24 * var(--u));
+/* Vibe Island fork: the name and two bars, as the island's Agent page draws them (QuotaBars.css). */
+.agent-page-preview__quota {
   height: calc(24 * var(--u));
+  padding: 0 calc(8 * var(--u));
+  gap: calc(8 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: rgba(var(--preview-ink), 0.06);
+  font-size: calc(11 * var(--u));
+  font-variant-numeric: tabular-nums;
 }
 
-.agent-page-preview__quota .quota-rings > svg { width: 100%; height: 100%; }
-.agent-page-preview__quota .agent-provider-mark {
-  width: calc(14.73 * var(--u) * var(--agent-mark-scale, 1));
-  height: calc(14.73 * var(--u) * var(--agent-mark-scale, 1));
+.agent-page-preview__quota b { color: rgba(var(--preview-ink), 0.82); font-weight: 600; }
+
+.agent-page-preview__window {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4 * var(--u));
+}
+
+.agent-page-preview__bar {
+  width: calc(24 * var(--u));
+  height: calc(4 * var(--u));
+  overflow: hidden;
+  border-radius: calc(2 * var(--u));
+  background: rgba(var(--preview-ink), 0.14);
+}
+
+.agent-page-preview__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--quota-color);
 }
 
 .agent-page-preview__list {

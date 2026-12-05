@@ -39,6 +39,8 @@ export function MessagesSettingsPage({
   const t = useTranslation();
   const labels = t.settings.messageSources;
   const { snapshot: wechat, actionError, setEnabled, setPreviewEnabled, setHideMinimizedTaskbar } = wechatReminders;
+  const [chinaShown, setChinaShown] = useState(false);
+  const china = chinaShown || qqNotifications.snapshot.enabled || wechat.enabled;
   const wechatHint = wechat.previewEnabled && wechat.enabled
     ? t.wechat.previewStatus[wechat.previewStatus] || labels.wechatHint
     : labels.wechatHint;
@@ -53,8 +55,14 @@ export function MessagesSettingsPage({
           onChange={(messagePreviewSeconds) => onSettingsChange({ ...settings, messagePreviewSeconds })} />
         <NoticeRows settings={settings} onSettingsChange={onSettingsChange} />
       </SettingsGroup>
-      <QQGroup controller={qqNotifications} title={labels.qqTitle} hint={labels.qqHint} />
       <NotificationCaptureSettings />
+      {/* Vibe Island fork: QQ and WeChat are for China, so they wait behind a link unless one is on. */}
+      {!china ? (
+        <SettingsGroup title="">
+          <SettingsRow title={labels.chinaSources} control={<SettingsLinkButton onClick={() => setChinaShown(true)}>{labels.chinaSources}</SettingsLinkButton>} />
+        </SettingsGroup>
+      ) : <>
+      <QQGroup controller={qqNotifications} title={labels.qqTitle} hint={labels.qqHint} />
       <SettingsGroup title={labels.wechatTitle} footer={<Problem error={actionError || wechat.error} hint={wechatHint} />}>
         <SettingsToggleRow
           title={t.wechat.receive}
@@ -80,6 +88,7 @@ export function MessagesSettingsPage({
           />
         )}
       </SettingsGroup>
+      </>}
       <MailGroups settings={settings} onSettingsChange={onSettingsChange} />
       <PluginPageGroups page="messages"
         renderNative={(id) => id === "telegram" ? <TelegramSettingsGroup /> : <OfficeImSettingsGroup id={id} />} />
@@ -109,6 +118,8 @@ function NoticeRows({ settings, onSettingsChange }: { settings: IslandSettings; 
           max={MESSAGE_EXPAND_SECONDS.max} step={MESSAGE_EXPAND_SECONDS.step} format={seconds} defaultValue={MESSAGE_EXPAND_SECONDS.default}
           resetLabel={reset} onChange={(messageExpandSeconds) => onSettingsChange({ ...settings, messageExpandSeconds })} />
       </>}
+      <SettingsToggleRow title={labels.sideNotice} description={labels.sideNoticeHint} checked={settings.sideNotices}
+        onChange={(sideNotices) => onSettingsChange({ ...settings, sideNotices })} />
     </>
   );
 }

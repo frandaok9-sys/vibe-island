@@ -11,3 +11,10 @@
   padding: 1px;
   background: var(--color-white);
 }
+
+/* Vibe Island fork: a bare mark (AgentProviderIcon GLYPHS) takes the surrounding text colour. */
+.agent-provider-icon--glyph {
+  border-radius: 0;
+  background: currentColor;
+  mask: var(--agent-glyph) center / 92% no-repeat;
+}

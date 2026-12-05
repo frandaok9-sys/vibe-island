@@ -3,6 +3,9 @@ export type SettingsMessageSourcesText = {
   previewSeconds: string;
   autoExpand: string;
   autoExpandHint: string;
+  /** Vibe Island fork: previews as a light card beside the island. */
+  sideNotice: string;
+  sideNoticeHint: string;
   previewSampleTitle: string;
   previewSampleBody: string;
   expandMaxWidth: string;
@@ -23,7 +26,7 @@ export type SettingsMessageSourcesText = {
   captureFindApp: string;
   captureRemove: string;
   captureSystem: string;
-  captureLocalHint: string; captureEnable: string; captureSave: string; captureReset: string; captureSoundTitle: string; captureSoundMode: string; captureSoundAgent: string; captureSoundCustom: string; captureSoundOff: string; captureSoundFollow: string; captureSoundUpload: string; captureSoundPreview: string; historyTitle: string; historyClear: string; historyEmpty: string; captureKeywords: string; captureAdd: string; filteredTitle: string; filteredClear: string; filteredEmpty: string;
+  captureLocalHint: string; captureEnable: string; captureSave: string; captureReset: string; captureSoundTitle: string; captureSoundMode: string; captureSoundAgent: string; captureSoundCustom: string; captureSoundOff: string; captureSoundFollow: string; captureSoundUpload: string; captureSoundPreview: string; historyTitle: string; historyClear: string; historyEmpty: string; historyHint: string; chinaSources: string; captureKeywords: string; captureAdd: string; filteredTitle: string; filteredClear: string; filteredEmpty: string;
 };
 
 export const zhCN: SettingsMessageSourcesText = {
@@ -31,6 +34,8 @@ export const zhCN: SettingsMessageSourcesText = {
   previewSeconds: "停留时长",
   autoExpand: "长消息自动展开",
   autoExpandHint: "收到较长的通知时，岛屿随文字变宽变高，直接在岛上读完、选中复制；超过上限后可滚动阅读。",
+  sideNotice: "从侧边滑出浅色通知（实验）",
+  sideNoticeHint: "新消息以浅色卡片从收起的岛屿右侧滑出，岛屿大小不变。卡片只用来看，消息仍在通知页里。",
   previewSampleTitle: "示例通知",
   previewSampleBody: "明天下午三点在二楼会议室讨论新版设计。请带上本周的草稿和反馈，我们会一起确认哪些地方还需要调整。\n\n如果不能到场，请提前把意见发到项目群。会后会分享会议纪要和下一步安排。",
   expandMaxWidth: "最大宽度",
@@ -45,7 +50,7 @@ export const zhCN: SettingsMessageSourcesText = {
   captureRemove: "移除",
   captureSystem: "打开 Windows 通知设置",
   captureLocalHint: "只记录所选应用的通知，最近 200 条保存在本机。系统横幅和声音在 Windows 中设置。",
-  captureEnable: "启用通知捕获", captureSave: "保存", captureReset: "重置", captureSoundTitle: "捕获通知声", captureSoundMode: "通知声", captureSoundAgent: "智能体完成音", captureSoundCustom: "自定义音频", captureSoundOff: "关闭", captureSoundFollow: "跟随全局", captureSoundUpload: "上传音频", captureSoundPreview: "试听", historyTitle: "通知历史", historyClear: "清空历史", historyEmpty: "暂无通知历史", captureKeywords: "过滤关键字(每行一个)", captureAdd: "添加应用", filteredTitle: "被过滤的通知", filteredClear: "清空", filteredEmpty: "暂无被过滤的通知",
+  captureEnable: "启用通知捕获", captureSave: "保存", captureReset: "重置", captureSoundTitle: "捕获通知声", captureSoundMode: "通知声", captureSoundAgent: "智能体完成音", captureSoundCustom: "自定义音频", captureSoundOff: "关闭", captureSoundFollow: "跟随全局", captureSoundUpload: "上传音频", captureSoundPreview: "试听", historyTitle: "通知历史", historyClear: "清空历史", historyEmpty: "暂无通知历史", historyHint: "这里会显示 WhatsApp、Gmail、Mercado Libre、Tienda Nube 等网站和应用的通知，以及通过“手机连接”同步的手机通知。", chinaSources: "QQ 与微信", captureKeywords: "过滤关键字(每行一个)", captureAdd: "添加应用", filteredTitle: "被过滤的通知", filteredClear: "清空", filteredEmpty: "暂无被过滤的通知",
   qqTitle: "QQ 通知",
   qqHint: "通过 Windows 通知读取 QQ 消息的标题和预览，只保留在本次运行的内存中。需要 QQ 已登录并开启系统通知。",
   telegramReceive: "接收 TG 通知",
@@ -60,6 +65,8 @@ export const en: SettingsMessageSourcesText = {
   previewSeconds: "Display duration",
   autoExpand: "Expand long messages",
   autoExpandHint: "A longer notification grows the island with its text, so you can read and copy it right there; past the limit it scrolls.",
+  sideNotice: "Light notices from the side (experiment)",
+  sideNoticeHint: "A new message slides out of the collapsed island's right side as a light card, and the island keeps its size. The card is only for reading; messages stay on the notices page.",
   previewSampleTitle: "Sample notification",
   previewSampleBody: "The design review starts tomorrow at 3 p.m. in the second-floor meeting room. Please bring your latest draft and feedback so we can agree on what still needs work.\n\nIf you cannot attend, share your notes with the project group ahead of time. We will post a recap and the next steps after the review.",
   expandMaxWidth: "Maximum width",
@@ -74,7 +81,7 @@ export const en: SettingsMessageSourcesText = {
   captureRemove: "Remove",
   captureSystem: "Open Windows notification settings",
   captureLocalHint: "Fly Island keeps up to 200 notifications from selected apps on this device. Manage system banners and sounds in Windows.",
-  captureEnable: "Enable notification capture", captureSave: "Save", captureReset: "Reset", captureSoundTitle: "Capture notification sound", captureSoundMode: "Sound", captureSoundAgent: "Agent completion sound", captureSoundCustom: "Custom audio", captureSoundOff: "Off", captureSoundFollow: "Follow global", captureSoundUpload: "Upload audio", captureSoundPreview: "Preview", historyTitle: "Notification history", historyClear: "Clear history", historyEmpty: "No notifications yet", captureKeywords: "Filter keywords (one per line)", captureAdd: "Add app", filteredTitle: "Filtered notifications", filteredClear: "Clear", filteredEmpty: "No filtered notifications",
+  captureEnable: "Enable notification capture", captureSave: "Save", captureReset: "Reset", captureSoundTitle: "Capture notification sound", captureSoundMode: "Sound", captureSoundAgent: "Agent completion sound", captureSoundCustom: "Custom audio", captureSoundOff: "Off", captureSoundFollow: "Follow global", captureSoundUpload: "Upload audio", captureSoundPreview: "Preview", historyTitle: "Notification history", historyClear: "Clear history", historyEmpty: "No notifications yet", historyHint: "Notifications from WhatsApp, Gmail, Mercado Libre, Tienda Nube and other sites and apps show up here, plus your phone's through Phone Link.", chinaSources: "QQ and WeChat", captureKeywords: "Filter keywords (one per line)", captureAdd: "Add app", filteredTitle: "Filtered notifications", filteredClear: "Clear", filteredEmpty: "No filtered notifications",
   qqTitle: "QQ notifications",
   qqHint: "Reads the title and preview of QQ messages from Windows notifications and keeps them in memory for this run only. QQ must be signed in with system notifications on.",
   telegramReceive: "Receive TG notifications",

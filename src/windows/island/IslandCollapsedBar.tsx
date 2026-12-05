@@ -42,6 +42,7 @@ import type { TodoIconDisplay } from "../../features/todos/icons/todoIconSetting
 import { CollapsedPresence } from "./CollapsedPresence";
 import type { IslandPage } from "./types";
 import { useWindowDragGesture } from "./useWindowDragGesture";
+import { UsageRing } from "./UsageRing";
 import "./IslandCollapsedBar.css";
 
 type IslandCollapsedBarProps = {
@@ -225,7 +226,7 @@ export function IslandCollapsedBar({
           if (preview) openPreview(preview); else onOpenPage("agents");
         }}
       >
-        <span className={pulseClassName} />
+        <UsageRing><span className={pulseClassName} /></UsageRing>
       </button>
     ),
     clock: clockWeatherVisible && <CollapsedClock active={!isExpanded && !isTucked} />,

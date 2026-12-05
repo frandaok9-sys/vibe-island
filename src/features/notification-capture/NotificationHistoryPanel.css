@@ -1,10 +1,49 @@
 .nh-panel { display: grid; gap: 8px; padding: 12px 14px; min-width: 0; }
 .nh-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .nh-panel__title { color: var(--color-text); font-size: calc(13px * var(--island-font-scale, 1)); font-weight: 600; }
-.nh-panel__empty { margin: 0; padding: 12px 0; color: var(--color-text-subtle); font-size: calc(12px * var(--island-font-scale, 1)); }
-.nh-panel__list { display: grid; gap: 6px; overflow-y: auto; max-height: 320px; min-width: 0; }
-.nh-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--color-white-a04); border-radius: var(--corner-md); }
-.nh-row__text { display: grid; gap: 2px; min-width: 0; }
-.nh-row__title { color: var(--color-text); font-size: calc(13px * var(--island-font-scale, 1)); overflow-wrap: anywhere; }
-.nh-row__meta { color: var(--color-text-subtle); font-size: calc(11px * var(--island-font-scale, 1)); }
-.nh-row__body { color: var(--color-text-muted); font-size: calc(12px * var(--island-font-scale, 1)); overflow-wrap: anywhere; }
+.nh-panel__empty {
+  display: grid;
+  gap: 4px;
+  padding: 18px 8px;
+  color: var(--color-text-subtle);
+  font-size: calc(12px * var(--island-font-scale, 1));
+  line-height: 1.45;
+  text-align: center;
+}
+.nh-panel__empty strong { color: var(--color-text); font-size: calc(13px * var(--island-font-scale, 1)); font-weight: 600; }
+.nh-panel__list { display: grid; gap: 6px; overflow-y: auto; max-height: 320px; min-width: 0; scrollbar-width: none; }
+/* Vibe Island fork: rows as a phone's notification list, an app tile beside the sender and text. */
+.nh-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 8px 9px 10px;
+  background: var(--color-white-a04);
+  border-radius: 14px;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.06);
+}
+.nh-row__text { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.nh-row__head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.nh-row__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: calc(13px * var(--island-font-scale, 1));
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nh-row__meta { flex: none; color: var(--color-text-subtle); font-size: calc(11px * var(--island-font-scale, 1)); font-variant-numeric: tabular-nums; }
+.nh-row__body {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: calc(12px * var(--island-font-scale, 1));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.nh-row__remove { flex: none; opacity: 0.55; }
+.nh-row:hover .nh-row__remove, .nh-row__remove:focus-visible { opacity: 1; }

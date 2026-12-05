@@ -1,8 +1,7 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { Archive, ArrowDownUp, Bell, Bot, CircleMinus, RotateCcw, Settings } from "lucide-react";
-import claudeCodeIcon from "../../assets/brands/claude-code.png";
+import claudeGlyph from "../../assets/brands/marks/claude.svg";
 import { useTranslation } from "../../i18n";
-import { QuotaRings } from "../agent-status/AgentQuotaRings";
 import { PageButtonContent } from "./PageButtonContent";
 import { PAGE_ICONS } from "./pageIcons";
 import { usePageButtonLabels } from "./usePageButtonLabels";
@@ -12,17 +11,18 @@ import "./AgentPagePreview.css";
 /** Product names, the same in every language. */
 const SAMPLE_MODEL = "Opus 5.5 · Xhigh";
 const SAMPLE_TOOL = "PowerShell";
-/** Percent left of the 5-hour (outer ring) and 7-day (inner) windows. */
+/** Percent used of the 5-hour and 7-day windows, drawn as the island's bars (QuotaBars.tsx). */
 const SAMPLE_QUOTAS = [
-  { agent: "claude", outer: 84, inner: 41 },
-  { agent: "codex", outer: 93, inner: 92 },
+  { agent: "claude", name: "Claude", windows: [16, 59] },
+  { agent: "codex", name: "Codex", windows: [7, 8] },
 ] as const;
 const SAMPLE_TOOL_DETAIL = "pnpm verify";
 const HEADER_BUTTONS = [Settings, Bell, RotateCcw, CircleMinus];
 const LABELED_HEADER_BUTTONS = [ArrowDownUp, Settings, CircleMinus];
 
+/** Claude's bare mark in the text colour, as the island draws it (AgentProviderIcon GLYPHS). */
 function ClaudeIcon() {
-  return <img className="agent-page-preview__provider" src={claudeCodeIcon} alt="" draggable={false} />;
+  return <span className="agent-page-preview__provider" aria-hidden="true" style={{ "--agent-glyph": `url("${claudeGlyph}")` } as CSSProperties} />;
 }
 
 function Row({ light, project, title, status, model, below }: {
@@ -107,9 +107,16 @@ export function AgentPagePreview({ pageOrder, pageButtonStyle }: { pageOrder: Pa
       </span>
 
       <span className="agent-page-preview__usage">
-        {SAMPLE_QUOTAS.map(({ agent, outer, inner }) => (
+        {SAMPLE_QUOTAS.map(({ agent, name, windows }) => (
           <span key={agent} className={`agent-page-preview__quota agent-page-preview__quota--${agent}`}>
-            <QuotaRings outer={outer} inner={inner} provider={agent === "claude" ? "claudeCode" : "codex"} />
+            <b>{name}</b>
+            {windows.map((used, index) => (
+              <span key={index} className="agent-page-preview__window">
+                {index === 0 ? t.agent.usage.fiveHour : t.agent.usage.sevenDay}
+                <span className="agent-page-preview__bar"><span style={{ width: `${used}%` }} /></span>
+                {used}%
+              </span>
+            ))}
           </span>
         ))}
       </span>

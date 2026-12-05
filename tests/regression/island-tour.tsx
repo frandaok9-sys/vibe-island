@@ -94,7 +94,7 @@ mockIPC((command, payload) => {
     case "read_clipboard_history_image": return TOUR_CLIPBOARD.items.find((item) => item.id === args.id)?.image?.thumbnailDataUrl ?? "";
     case "get_file_shelf": return { items: empty ? [] : TOUR_SHELF };
     case "list_agent_sessions": return empty || query.has("autoWidth") ? [] : tourSessions(args.native);
-    case "get_kimi_usage": return empty ? null : TOUR_KIMI_USAGE; case "get_zcode_usage": return null;
+    case "get_kimi_usage": return empty ? null : TOUR_KIMI_USAGE; case "get_zcode_usage": return null; case "get_agent_usage": return query.has("claudeUsage") ? { ...TOUR_KIMI_USAGE, source: "claudeDesktop" } : null;
     case "agent_sessions_in_front": case "get_plugins_index": case "get_plugin_installs": return [];
     case "agent_approval_pending": return [];
     case "list_plugin_views": return { views: [], status: [] }; case "get_plugins": return { registry: { installed: {}, developerMode: false, indexUrl: "" }, live: {} };

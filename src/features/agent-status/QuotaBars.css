@@ -1,0 +1,83 @@
+/* Vibe Island fork: an agent's usage as a name and two short bars (QuotaBars.tsx). It keeps the
+   24px row of .agent-quota, so the Agent page's height maths does not change. */
+.agent-quota__agent--bars {
+  position: relative;
+  height: 24px;
+  gap: 10px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: rgba(var(--agent-ink, 241, 240, 246), 0.06);
+}
+
+.quota-bars__name {
+  color: var(--text-2);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.quota-bars__window {
+  --quota-fill: var(--quota-color);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.quota-bars__window--medium { --quota-fill: var(--color-warning); }
+.quota-bars__window--high { --quota-fill: var(--color-danger); }
+
+.quota-bars__label {
+  color: var(--text-3);
+}
+
+.quota-bars__track {
+  position: relative;
+  width: 30px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(var(--agent-ink, 241, 240, 246), 0.14);
+}
+
+.quota-bars__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--quota-used);
+  border-radius: inherit;
+  background: var(--quota-fill);
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.quota-bars__value {
+  min-width: 3ch;
+  color: var(--text-2);
+  font-weight: 600;
+  text-align: right;
+}
+
+.quota-bars__window--unknown .quota-bars__value { color: var(--text-3); }
+
+/* One hover and focus target over the whole group, as the rings had. */
+.island-hover-card__anchor.quota-bars__hover {
+  position: absolute;
+  inset: 0;
+}
+
+.quota-bars__target {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: default;
+}
+
+.quota-bars__target:focus-visible { outline: 1px solid var(--quota-color); }
+
+.agent-quota__agent--bars:has(.quota-bars__target:hover, .quota-bars__target:focus-visible) {
+  background: rgba(var(--agent-ink, 241, 240, 246), 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quota-bars__fill { transition: none; }
+}

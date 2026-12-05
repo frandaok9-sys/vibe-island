@@ -50,6 +50,13 @@ export function MusicSettingsPage({
               checked={settings.musicWaveformPlayingOnly}
               onChange={(musicWaveformPlayingOnly) => onSettingsChange({ ...settings, musicWaveformPlayingOnly })}
             />
+            <SettingsToggleRow
+              indent
+              title={t.settings.musicSources.songPeek}
+              description={t.settings.musicSources.songPeekHint}
+              checked={settings.collapsedSongPeek}
+              onChange={(collapsedSongPeek) => onSettingsChange({ ...settings, collapsedSongPeek })}
+            />
             <SettingsRow
               indent
               title={t.settings.musicSources.pageStyle}

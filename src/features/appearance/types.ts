@@ -234,6 +234,10 @@ export type IslandSettings = BatteryPreferences & {
   todoEnabled: boolean;
   musicEnabled: boolean;
   musicWaveformPlayingOnly: boolean;
+  /** Vibe Island fork: the collapsed island shows the song only for a few seconds when it changes. */
+  collapsedSongPeek: boolean;
+  /** Vibe Island fork: message previews as a light card beside the collapsed island (SideNotice.tsx). */
+  sideNotices: boolean;
   musicPageStyle: MusicPageStyle;
   agentStatusEnabled: boolean;
   shelfEnabled: boolean;
