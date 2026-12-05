@@ -52,6 +52,22 @@
   box-shadow: 0 0 12px rgba(200, 240, 60, 0.32);
 }
 
+/* Claude's page: its glyph keeps the state colour (orange, thinking, waiting), so the pill is a lime
+   ring with a lime haze rather than a solid lime the orange would fight. */
+:root .island--material-frostedGlass .island__header .island__agent-button--active {
+  background: rgba(200, 240, 60, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(200, 240, 60, 0.75), 0 0 12px rgba(200, 240, 60, 0.22);
+}
+
+/* The thinner tint lets a bright backdrop through: the contrast veil starts a little sooner and
+   goes a little deeper on the dark tone, so white text stays readable over a white page. */
+:root .island--material-frostedGlass .island__glass-backdrop {
+  --glass-contrast: calc(
+    (1 - var(--is-light)) * clamp(0, (var(--glass-backdrop-luma, 0) - 0.2), 0.72)
+    + var(--is-light) * clamp(0, (0.78 - var(--glass-backdrop-luma, 1)) * 0.9, 0.58)
+  );
+}
+
 /* Counters on the closed island (running sessions, files on the shelf): lime chips, dark ink. */
 :root .island--material-frostedGlass :is(.island-agent-count, .island-shelf-count) {
   color: var(--vibe-lime-ink);
