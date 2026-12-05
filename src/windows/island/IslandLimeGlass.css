@@ -18,14 +18,19 @@
   --color-focus-ring-soft: rgba(200, 240, 60, 0.6);
   /* The open page's tint in the glass (IslandGlass.css), cyan in IslandShell.css. */
   --glass-page-accent: 200, 240, 60;
-  /* A grey pane rather than a smoky one: more white over the tint than plain frosted glass. */
-  --glass-backdrop-wash: rgba(255, 255, 255, calc((0.13 + var(--is-light) * 0.14) * var(--island-fill-alpha, 1)));
+  /* A clear grey pane rather than a smoky one: a thin tint, so the blurred desktop's colour comes
+     through, and more white over it than plain frosted glass. The contrast veil (IslandGlass.css)
+     still deepens it over a bright backdrop so the text reads. Seen on the real island with only the
+     plain frosted tint (2026-12-05, owner: no veo los cambios): it read as the black island. */
+  --glass-backdrop-tint-color: rgba(18, 18, 22, 0.14);
+  --glass-backdrop-wash: rgba(255, 255, 255, calc((0.16 + var(--is-light) * 0.12) * var(--island-fill-alpha, 1)));
   /* The hairline edge, on the island's rim layer (faded into the screen edge when attached). */
   --island-rim: rgba(255, 255, 255, calc(0.14 + var(--is-light) * 0.3));
 }
 
 /* On the light tone lime text would not read: text in the accent takes a deep olive. Fills keep lime. */
 :root [data-tone="light"] .island.island--material-frostedGlass {
+  --glass-backdrop-tint-color: rgba(250, 250, 252, 0.3);
   --color-accent: #4f6f00;
   --color-focus-ring: rgba(79, 111, 0, 0.78);
   --color-focus-ring-soft: rgba(79, 111, 0, 0.6);
@@ -36,10 +41,27 @@
   --dot-glow: rgba(200, 240, 60, 0.42);
 }
 
-/* The open page: a lighter pill with a hairline, as the reel's selected row. */
+/* The open page: its glyph in dark ink on a lime pill, like the reel's lime controls. */
+:root .island--material-frostedGlass .island__header .dot-button--icon.dot-button--active {
+  --page-icon-color: var(--vibe-lime-ink);
+  color: var(--vibe-lime-ink);
+}
+
 :root .island--material-frostedGlass .island__header .dot-button--icon.dot-button--active::before {
-  background: rgba(var(--island-ink-rgb, 241, 240, 246), 0.16);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  background: var(--vibe-lime);
+  box-shadow: 0 0 12px rgba(200, 240, 60, 0.32);
+}
+
+/* Counters on the closed island (running sessions, files on the shelf): lime chips, dark ink. */
+:root .island--material-frostedGlass :is(.island-agent-count, .island-shelf-count) {
+  color: var(--vibe-lime-ink);
+  background: var(--vibe-lime);
+  box-shadow: 0 0 10px rgba(200, 240, 60, 0.32);
+}
+
+:root .island--material-frostedGlass :is(.island-agent-count, .island-shelf-count):hover {
+  color: var(--vibe-lime-ink);
+  background: #d8f76e;
 }
 
 /* Rows: the same lighter pill on hover, and a hairline around each notice. No backdrop-filter on
