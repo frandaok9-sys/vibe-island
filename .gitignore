@@ -43,3 +43,6 @@ src-tauri/tauri.release.conf.json
 *.vsix
 /artifacts/plugins/
 /plugins/**/target/
+
+# Jarvis compilado (tools/jarvis/build.cmd)
+/tools/jarvis/bin/

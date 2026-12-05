@@ -32,6 +32,7 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | **Isla más llena**: vuelven las Tareas (con su temporizador en la isla cerrada) y viene instalado **Hora y clima** (el clima aparece al elegir tu ciudad en Ajustes → Plugins → Hora y clima) | `settingsDefaults.ts` (`VIBE_FILL_SETTINGS`), `initializeDefaults.ts` |
 | **Vigilante de ventas**: tus ventas y preguntas de Mercado Libre y tus pedidos de Tienda Nube llegan a la isla con su cuadradito y el número de venta del día | `tools/ventas/` |
 | **Botones de páginas centrados** y con íconos llenos de un solo color (estilo iPhone): la IA adelante en el color de su punto, la página abierta en blanco sobre una píldora suave y las demás atenuadas. Los botones de ventana quedan a la derecha | `features/appearance/pageGlyphs.tsx`, `IslandHeaderVibe.css` |
+| **Jarvis**, asistente de voz: decís "Jarvis", le pedís algo, mira la ventana que tenés al frente si hace falta y le pregunta a tu Claude; te contesta en voz y en la isla | `tools/jarvis/` |
 | **Luz del vidrio solo con el mouse encima**: en el material Vidrio líquido, el brillo que sigue al cursor se apaga al sacar el mouse en vez de quedar fijo | `useGlassPointer.ts`, `IslandGlass.css` |
 
 Si ya habías abierto la isla antes, al primer arranque de esta versión se pasa sola a negro con curvas y a la disposición simple: reproductor clásico, sin Tareas, Archivos, Traducción ni historial del portapapeles, sin Antigravity y solo con el anillo de cuota de Claude Code. En una segunda tanda también achica la isla abierta, deja la canción solo al cambiar de tema, prende el aviso lateral, apaga QQ, WeChat y el correo, y prende la captura de notificaciones de las apps de arriba. En una tercera tanda vuelven las Tareas, se instala Hora y clima y el punto pasa a naranja (si habías elegido otro color, queda el tuyo). Cada tanda pasa una sola vez; después respeta lo que elijas en Ajustes.
@@ -155,5 +156,50 @@ La primera vez solo anota lo que ya había, para no llenarte la isla; desde ahí
    ```
 
    Sin argumentos corre sin ventana. Para que arranque con Windows, poné un acceso directo a `ventas.cmd` en `shell:startup`. Lo que va pasando queda en `%LOCALAPPDATA%\VibeIsland\ventas.log`.
+
+## Jarvis, el asistente de voz
+
+Decís **"Jarvis"**, suena el aviso de Windows y le pedís algo: "¿qué significa este error?", "resumí esta página", "¿qué ves en la pantalla?". Mira lo que tenés abierto solo si hace falta, se lo pregunta a **tu** Claude y te contesta en voz alta (y en la isla, si está el webhook). Es un solo programa chico (unos 40 MB de RAM mientras espera, casi nada de procesador); Claude corre solo cuando le pedís algo.
+
+Cómo está armado, de punta a punta:
+
+| Parte | Qué usa | Internet |
+| --- | --- | --- |
+| **Oído**: espera "Jarvis" | Reconocimiento de voz de Windows con una gramática de pocas frases (es-MX) | No. Nada sale de tu PC mientras espera |
+| **Tu pedido** | Dictado de Windows, recién después de "Jarvis". Sin dictado andan los comandos fijos: "Jarvis, analizá esto", "qué ves", "explicame esto", "resumí esto", "seguí", "llevalo al chat", "callate" | Solo el dictado |
+| **Ojos**, solo si hace falta | Siempre el título de la ventana al frente (pocas palabras). El texto de esa ventana con el OCR de Windows cuando pedís analizar, explicar o resumir. Una captura chica (1280 px) solo si preguntás por la pantalla o una imagen | No |
+| **Cerebro** | Tu Claude por Claude Code (la que trae la app, misma cuenta y plan, sin API aparte). Haiku por defecto; "a fondo" o "pensalo bien" usa Sonnet. Sistema corto, sin MCP ni skills, solo la herramienta Read: así gasta pocos tokens | Sí |
+| **Respuesta** | Voz de Windows (Sabina) y un aviso "Jarvis" en la isla | No |
+
+"Seguí" continúa la charla de Jarvis (corre en su propia carpeta, nunca toca la sesión en la que estás programando). "Llevalo al chat" o "…en el chat" pega el pedido, el texto de la ventana y la captura en la ventana de la app de Claude que tengas abierta, para seguir ahí con todo; no aprieta Enter salvo que pongas `"chat_enviar": true`.
+
+Primera vez:
+
+1. Iniciá sesión en Claude Code una vez (se abre el navegador con tu cuenta de siempre):
+
+   ```powershell
+   C:\dev\vibe-island\tools\jarvis\jarvis.cmd --login
+   ```
+
+2. Para preguntas libres, prendé **Configuración → Privacidad y seguridad → Voz → Reconocimiento de voz en línea**. Sin eso andan los comandos fijos.
+3. Fijate qué tiene listo y calibrá el oído: con `--oir` decí "Jarvis" un par de veces y mirá la confianza. Si no te toma, bajá `confianza_minima` o agregá en `palabras` cómo lo pronunciás.
+
+   ```powershell
+   C:\dev\vibe-island\tools\jarvis\jarvis.cmd --estado
+   C:\dev\vibe-island\tools\jarvis\jarvis.cmd --oir
+   ```
+
+4. Probá una pregunta escrita (tenés 3 segundos para pasar a la ventana que querés que mire), y dejalo escuchando:
+
+   ```powershell
+   C:\dev\vibe-island\tools\jarvis\jarvis.cmd --pregunta "explicame esto" --esperar 3 --hablar
+   C:\dev\vibe-island\tools\jarvis\jarvis.cmd
+   ```
+
+   `--salir` lo apaga. Para que arranque con Windows, poné un acceso directo a `jarvis.cmd` en `shell:startup`.
+
+Se configura en `%LOCALAPPDATA%\VibeIsland\jarvis.json` (se crea solo): `palabras`, `confianza_minima`, `modelo` y `modelo_a_fondo`, `voz`, `velocidad_voz`, `hablar`, `max_texto_pantalla`, `chat_enviar` y `claude` (la ruta a claude.exe, si no la encuentra sola). Cada pedido y los tokens que usó quedan en `%LOCALAPPDATA%\VibeIsland\jarvis\jarvis.log`.
+
+Se compila con el C# que ya trae Windows (`tools\jarvis\build.cmd`; `jarvis.cmd` lo hace solo la primera vez). Después de actualizar el fork, corré `build.cmd` de nuevo.
 
 Nota: el manifiesto del plugin solo admite textos `zh-CN` y `en`, y la isla usa `en` para el español; en este fork ese campo lleva el texto en español.
