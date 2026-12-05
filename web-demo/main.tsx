@@ -20,7 +20,9 @@ import { installDemoMocks } from "./mocks";
 import { startTour } from "./tour";
 
 const query = new URLSearchParams(location.search);
-const language = query.get("lang") === "en" ? "en" : "zh";
+// ?lang=es (Vibe Island fork): Spanish interface over the English demo content.
+const language = query.get("lang") === "en" || query.get("lang") === "es" ? "en" : "zh";
+const interfaceLocale = query.get("lang") === "es" ? "es" : language === "en" ? "en" : "zh-CN";
 const data = demoData[language];
 Object.assign(globalThis, { isTauri: true });
 
@@ -30,8 +32,8 @@ for (const key of Object.keys(localStorage)) {
 }
 const now = Date.now();
 const today = new Date();
-localStorage.setItem(LOCALE_STORAGE_KEY, language === "en" ? "en" : "zh-CN");
-document.documentElement.lang = language === "en" ? "en" : "zh-CN";
+localStorage.setItem(LOCALE_STORAGE_KEY, interfaceLocale);
+document.documentElement.lang = interfaceLocale;
 localStorage.setItem("fly-island-current-date", `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`);
 localStorage.setItem("fly-island-detached-settings", "false");
 localStorage.setItem("fly-island-qq-notification-access-requested", "true");

@@ -112,6 +112,21 @@ fn all_bundled_manifests_are_accepted() {
 }
 
 #[test]
+fn island_webhook_snapshots_are_accepted() {
+    // The shapes plugins/island-webhook publishes: a linked notification and a task session.
+    let m = Manifest::parse(include_bytes!("../../../plugins/island-webhook/fly-island-plugin.json")).unwrap();
+    let line = json!({"jsonrpc":"2.0","method":"publish","params":{
+        "quota": [],
+        "sessions": [{"id":"npm-run-build","title":"npm run build","cwd":"C:/proj","status":"completed","updatedAt":1_800_000_000_000_i64,"action":"open:task:npm-run-build"}],
+        "notifications": [{"id":"1800000000000-1","sourceId":"vercel","appName":"Vercel","icon":"plugin","title":"Deploy listo ✅","body":"producción","receivedAt":1_800_000_000_000_i64,"action":"open:1800000000000-1"},
+            {"id":"1800000000001-2","sourceId":"terminal","appName":"Terminal","icon":"plugin","title":"Build","body":"","receivedAt":1_800_000_000_001_i64,"action":null}]
+    }}).to_string();
+    let parsed = protocol::parse_publish(&line, &m).unwrap().unwrap();
+    assert_eq!(parsed.sessions.len(), 1);
+    assert_eq!(parsed.notifications.len(), 2);
+}
+
+#[test]
 fn eye_care_upgrade_rounds_legacy_durations_up_to_whole_minutes() {
     use super::storage::{upgrade_settings, Installed};
     let new = Manifest::parse(include_bytes!("../../../plugins/eye-care/fly-island-plugin.json")).unwrap();
