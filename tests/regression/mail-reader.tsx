@@ -23,6 +23,9 @@ const wechatMessage = { id: "wechat-1", receivedAt: now - 120_000, contact: "项
 const keys = ["fly-island-qq-mail-settings", "fly-island-qq-mail-remote-images", "fly-island-qq-notifications-enabled", "fly-island-wechat-reminders-enabled", "fly-island-qq-notification-access-requested"];
 const original = keys.map(key => localStorage.getItem(key));
 keys.forEach(key => localStorage.removeItem(key));
+// Vibe Island fork: QQ and WeChat alerts are opt-in; this page covers a user who turned them on.
+localStorage.setItem("fly-island-qq-notifications-enabled", "true");
+localStorage.setItem("fly-island-wechat-reminders-enabled", "true");
 const calls: { command: string; args: Record<string, unknown> }[] = [];
 let revision = 0;
 let canOpenChat = true;

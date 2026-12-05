@@ -27,6 +27,9 @@ const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")
 if (!translation) {
   if (automated || localStorage.getItem(LOCALE_STORAGE_KEY) === null) localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
   localStorage.setItem("fly-island-current-date", date);
+  // Vibe Island fork: QQ alerts are opt-in; the messages panel checks below assume them on.
+  localStorage.setItem("fly-island-qq-notifications-enabled", "true");
+  localStorage.setItem("fly-island-wechat-reminders-enabled", "true");
   localStorage.setItem("fly-island-todos", JSON.stringify([{ id: "i18n-task", title: "保留用户任务 Привет", completed: false, createdAt: now.getTime() }]));
   localStorage.setItem("fly-island-daily-note", "用户的中文笔记");
   localStorage.setItem("fly-island-archives", JSON.stringify([{ date: "2026-10-21", todos: [], dailyNote: "历史笔记", savedAt: now.getTime(), savedToDisk: false }]));

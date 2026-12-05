@@ -31,7 +31,11 @@ function check(condition: unknown, label: string) {
 const root = createRoot(document.getElementById("fixture")!);
 try {
   // The plugin market is open in stable builds from 3.2.8 on; plugins and the mail OTP stay off.
-  check(!PLUGINS_ENABLED && !MAIL_OTP_ENABLED && PLUGIN_MARKET_ENABLED, "正式构建开放审核过的市场包，开发者模式与验证码复制关闭");
+  // Vibe Island fork: release-features.json turns the plugin host on so the local webhook plugin
+  // loads. Only the flag check applies then; the rest covers upstream's stable build (plugins off).
+  check(!MAIL_OTP_ENABLED && PLUGIN_MARKET_ENABLED, "市场包开放，验证码复制关闭");
+  if (PLUGINS_ENABLED) messages.push("SKIP 插件宿主开启（Vibe Island），正式版插件关闭时的检查不适用");
+  else {
   // A beta's installs stay saved but count for nothing in a stable build.
   localStorage.setItem(NATIVE_PLUGINS_KEY, JSON.stringify(["dingtalk", "zcode"]));
   await act(async () => root.render(<StrictMode><I18nProvider><Probe /></I18nProvider></StrictMode>));
@@ -54,6 +58,7 @@ try {
   check(!calls.includes("copy_mail_otp") && errors.length === 0 && otp!.copiedOtp === null,
     "旧设置启用自动复制且收到带验证码的旧快照时，不复制、不报错");
   await act(async () => root.unmount());
+  }
   document.documentElement.dataset.testResult = "passed";
 } catch (error) {
   messages.push(`FAIL ${String(error)}`);

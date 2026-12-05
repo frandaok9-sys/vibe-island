@@ -55,8 +55,11 @@ async function mount() {
   await act(async () => { root!.render(<StrictMode><Fixture /></StrictMode>); });
 }
 
-function reset(access: string) {
+// Vibe Island fork: QQ and WeChat alerts are opt-in, so most scenarios start from a user who
+// turned both on; `optedIn = false` is a first launch with nothing stored.
+function reset(access: string, optedIn = true) {
   keys.forEach((key) => localStorage.removeItem(key));
+  if (optedIn) { localStorage.setItem(keys[0], "true"); localStorage.setItem(keys[1], "true"); }
   calls.length = 0;
   permission = access;
 }
@@ -69,9 +72,12 @@ function check(condition: unknown, label: string) {
 const requests = () => calls.filter((call) => call.command === "request_qq_notification_access").length;
 
 try {
+  reset("allowed", false);
+  await mount();
+  check(!qq!.snapshot.enabled && !wechat!.snapshot.enabled && requests() === 0, "首次启动 QQ 与微信默认关闭，不申请授权");
   reset("allowed");
   await mount();
-  check(qq!.snapshot.enabled && wechat!.snapshot.enabled, "首次启动 QQ 与微信均默认开启");
+  check(qq!.snapshot.enabled && wechat!.snapshot.enabled, "用户开启后启动 QQ 与微信均开启");
   check(!wechat!.snapshot.previewEnabled, "微信摘要默认关闭");
   check(!wechat!.snapshot.hideMinimizedTaskbar, "最小化后默认保留微信任务栏图标");
   await act(async () => { await wechat!.setPreviewEnabled(true); });

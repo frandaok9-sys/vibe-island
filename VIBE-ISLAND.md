@@ -25,9 +25,11 @@ Requisitos (ya están en esta PC): Node + pnpm 11, Rust (se baja solo la versió
 ```powershell
 cd C:\dev\vibe-island
 pnpm install
-pnpm tauri dev          # modo desarrollo
-pnpm tauri build        # instalador en src-tauri\target\release\bundle\nsis\
+pnpm tauri dev                    # modo desarrollo
+pnpm tauri build --bundles nsis   # instalador (unos 20 min la primera vez)
 ```
+
+Instalador: `src-tauri\target\release\bundle\nsis\fly-island_3.6.4_x64-setup.exe`. El ejecutable suelto, sin instalar: `src-tauri\target\release\fly-island.exe`. Mantiene el nombre y el identificador de fly-island (`com.flyisland.app`), así que comparte datos y ajustes con un fly-island original si lo tuvieras instalado.
 
 El proyecto vive en `C:\dev\vibe-island` y no en el Escritorio a propósito: el Escritorio está en OneDrive, y `node_modules` + `target` son gigas que OneDrive sincronizaría todo el tiempo.
 
@@ -37,7 +39,8 @@ Ajustes → **AI Agent** → **Instalar / Reparar**. Escribe hooks en `%USERPROF
 
 - La isla muestra cada sesión: corriendo, terminada o esperándote.
 - Cuando Claude pide permiso para un comando o editar un archivo, aprobás o rechazás desde la isla.
-- Si la isla está cerrada, el hook de aprobación falla sin bloquear: Claude Code espera unos 2 segundos a que Windows rechace la conexión y muestra su diálogo de permiso normal. Para sacar los hooks, restaurá la copia de seguridad o borrá las entradas `fly-island` de `settings.json`.
+- Si la isla está cerrada, según el código de fly-island (`src-tauri/src/agent_status/claude_hooks.rs`; no lo probamos en este fork), el hook de aprobación no bloquea: Claude Code espera unos 2 segundos a que Windows rechace la conexión y sigue con su diálogo de permiso normal. Para sacar los hooks, restaurá la copia de seguridad o borrá las entradas `fly-island` de `settings.json`.
+- Los hooks se aplican a las sesiones de Claude Code que abras después de instalarlos.
 
 ## Webhook local (conectores personalizados)
 
