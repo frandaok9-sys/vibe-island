@@ -53,6 +53,7 @@ import { useSettingsPageHeight } from "./useSettingsPageHeight";
 import { useIslandMemoryPressure } from "./useIslandMemoryPressure";
 import { useIslandPickerOpen } from "../../lib/islandPicker";
 import { usePluginAlerts } from "./usePluginAlerts";
+import { useVoiceGlow } from "./useVoiceGlow";
 import { TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT } from "./layout";
 import { UsageRingContext } from "./UsageRing";
 import { SideNotice } from "./SideNotice";
@@ -74,6 +75,7 @@ export function IslandApp() {
   const { mode, isTucked, page: currentPage, setPage, collapseIsland, tuckIsland, revealIsland, minimizeToEdge, openIslandPage, toggleClipboardHistory } = navigation;
   const page = panelPreviewPage(navigation.previewMode) ?? currentPage;
   useIslandMemoryPressure(mode);
+  useVoiceGlow();
   const [settings, setSettings] = useIslandSettings();
   const detachedSettings = useSettingsPresentation();
   const { openSettings, changePresentation } = useSettingsNavigation(openIslandPage, setPage);

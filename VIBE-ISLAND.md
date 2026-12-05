@@ -34,6 +34,7 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | **Vigilante de ventas**: tus ventas y preguntas de Mercado Libre y tus pedidos de Tienda Nube llegan a la isla con su cuadradito y el número de venta del día | `tools/ventas/` |
 | **Botones de páginas centrados** y con íconos llenos de un solo color (estilo iPhone): la IA adelante en el color de su punto, la página abierta en blanco sobre una píldora suave y las demás atenuadas. Los botones de ventana quedan a la derecha | `features/appearance/pageGlyphs.tsx`, `IslandHeaderVibe.css` |
 | **Jarvis**, asistente de voz: decís "Jarvis", le pedís algo, mira la ventana que tenés al frente si hace falta y le pregunta a tu Claude; te contesta en voz y en la isla | `tools/jarvis/` |
+| **La isla responde a Jarvis**: mientras escucha, piensa o habla, el borde de abajo se ilumina en celeste y respira, bien sutil; se apaga solo al terminar (o a los 4 minutos si Jarvis se colgó) | `features/voice/voicePhase.ts`, `useVoiceGlow.ts`, `IslandVoiceGlow.css`, `tools/jarvis/` |
 | **Luz del vidrio solo con el mouse encima**: en el material Vidrio líquido, el brillo que sigue al cursor se apaga al sacar el mouse en vez de quedar fijo | `useGlassPointer.ts`, `IslandGlass.css` |
 
 Si ya habías abierto la isla antes, al primer arranque de esta versión se pasa sola a negro con curvas y a la disposición simple: reproductor clásico, sin Tareas, Archivos, Traducción ni historial del portapapeles, sin Antigravity y solo con el anillo de cuota de Claude Code. En una segunda tanda también achica la isla abierta, deja la canción solo al cambiar de tema, prende el aviso lateral, apaga QQ, WeChat y el correo, y prende la captura de notificaciones de las apps de arriba. En una tercera tanda vuelven las Tareas, se instala Hora y clima y el punto pasa a naranja (si habías elegido otro color, queda el tuyo). Cada tanda pasa una sola vez; después respeta lo que elijas en Ajustes.
@@ -108,7 +109,7 @@ Escucha **solo en 127.0.0.1** (puerto 47321 por defecto, se cambia en los ajuste
 | --- | --- | --- |
 | `GET /health` | — | `{"ok":true}` sin token |
 | `POST /notify` | JSON `{title, body?, app?, url?}` o texto plano (va como cuerpo; `?title=&app=` en la URL) | Aviso en la isla y en las páginas de Avisos y Mensajes. `app` agrupa por fuente (Vercel, CI, n8n…); con `Mercado Libre`, `Tienda Nube` o `Jarvis` sale con su letra de app |
-| `POST /task` | JSON `{title, status?, id?, cwd?, url?, notify?}`; `status`: `running`, `waiting`, `completed`, `failed` | Tarea en la página de IA, junto a las sesiones de Claude Code. Al pasar a `completed`/`failed` avisa (salvo `notify:false`) |
+| `POST /task` | JSON `{title, status?, id?, cwd?, url?, notify?}`; `status`: `running`, `waiting`, `completed`, `failed` | Tarea en la página de IA, junto a las sesiones de Claude Code. Al pasar a `completed`/`failed` avisa (salvo `notify:false`). El `id` `jarvis-voz` está reservado: no se lista y su `title` (`escuchando`, `pensando`, `hablando`) ilumina el borde de la isla mientras está `running` |
 | `POST /clear` | — | Borra avisos y tareas |
 
 Ejemplos:
@@ -171,6 +172,7 @@ Cómo está armado, de punta a punta:
 | **Ojos**, solo si hace falta | Siempre el título de la ventana al frente (pocas palabras). El texto de esa ventana con el OCR de Windows cuando pedís analizar, explicar o resumir. Una captura chica (1280 px) solo si preguntás por la pantalla o una imagen | No |
 | **Cerebro** | Tu Claude por Claude Code (la que trae la app, misma cuenta y plan, sin API aparte). Haiku por defecto; "a fondo" o "pensalo bien" usa Sonnet. Sistema corto, sin MCP ni skills, solo la herramienta Read: así gasta pocos tokens | Sí |
 | **Respuesta** | Voz de Windows (Sabina) y un aviso "Jarvis" en la isla | No |
+| **La isla** | Mientras Jarvis escucha, piensa o habla, el borde de abajo de la isla se ilumina en celeste y respira (lento al escuchar, más rápido y tenue al pensar, suave al hablar); se apaga al terminar | No |
 
 "Seguí" continúa la charla de Jarvis (corre en su propia carpeta, nunca toca la sesión en la que estás programando). "Llevalo al chat" o "…en el chat" pega el pedido, el texto de la ventana y la captura en la ventana de la app de Claude que tengas abierta, para seguir ahí con todo; no aprieta Enter salvo que pongas `"chat_enviar": true`.
 
@@ -197,7 +199,7 @@ Primera vez:
    C:\dev\vibe-island\tools\jarvis\jarvis.cmd
    ```
 
-   `--salir` lo apaga. Para que arranque con Windows, poné un acceso directo a `jarvis.cmd` en `shell:startup`.
+   `--salir` lo apaga. Para que arranque con Windows, poné un acceso directo a `tools\jarvis\bin\jarvis.exe` en `shell:startup` (directo al .exe: no abre ninguna ventana).
 
 Se configura en `%LOCALAPPDATA%\VibeIsland\jarvis.json` (se crea solo): `palabras`, `confianza_minima`, `modelo` y `modelo_a_fondo`, `voz`, `velocidad_voz`, `hablar`, `max_texto_pantalla`, `chat_enviar` y `claude` (la ruta a claude.exe, si no la encuentra sola). Cada pedido y los tokens que usó quedan en `%LOCALAPPDATA%\VibeIsland\jarvis\jarvis.log`.
 

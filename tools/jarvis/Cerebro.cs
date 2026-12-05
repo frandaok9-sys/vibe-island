@@ -121,6 +121,22 @@ static class Cerebro {
 
 /// <summary>La isla: el webhook local (plugin "Webhook local"). Es opcional: si no está, Jarvis solo habla.</summary>
 static class Isla {
+  static string fase = "";
+  static readonly object cerrojo = new object();
+
+  /// <summary>
+  /// Lo que hace Jarvis ("escuchando", "pensando", "hablando"; "" en reposo), como la tarea reservada
+  /// "jarvis-voz": la isla no la lista y con ella ilumina su borde (src/features/voice/voicePhase.ts).
+  /// </summary>
+  public static void Voz(string nueva, bool siempre = false) {
+    lock (cerrojo) {
+      if (nueva == fase && !siempre) return;
+      fase = nueva;
+      Enviar("/task", new Dictionary<string, object> { { "id", "jarvis-voz" }, { "title", nueva == "" ? "en reposo" : nueva },
+        { "status", nueva == "" ? "completed" : "running" }, { "notify", false } });
+    }
+  }
+
   public static void Tarea(string titulo, string estado) {
     Enviar("/task", new Dictionary<string, object> { { "id", "jarvis" }, { "title", Jarvis.Recortar(titulo, 120) }, { "status", estado }, { "notify", false } });
   }

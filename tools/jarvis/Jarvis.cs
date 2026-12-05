@@ -77,6 +77,7 @@ static class Jarvis {
       salir.Reset();
       try {
         Oido();
+        Isla.Voz("", true);
         Log("escuchando: di \"" + C.Palabras[0] + "\"");
       } catch (Exception ex) {
         Log("no pude arrancar: " + ex);
@@ -84,6 +85,7 @@ static class Jarvis {
         return 1;
       }
       salir.WaitOne();
+      Isla.Voz("");
       Log("chau");
       return 0;
     }
@@ -147,14 +149,17 @@ static class Jarvis {
   }
 
   static void Atender(Intento i, Contexto.Ventana ventana) {
+    // Lo que estaba diciendo se corta sin apagar el borde de la isla (ver Voz()).
+    if (voz != null) { hablando = null; voz.SpeakAsyncCancelAll(); }
+    var escucha = i == Intento.Escuchar || i == Intento.Seguir;
+    Isla.Voz(escucha ? "escuchando" : "pensando");
     Sonar("Speech On");
-    if (voz != null) voz.SpeakAsyncCancelAll();
     Pedido p;
-    if (i == Intento.Escuchar || i == Intento.Seguir) {
+    if (escucha) {
       Pausar();
       var dicho = Dictar();
       Reanudar();
-      if (string.IsNullOrWhiteSpace(dicho)) { Sonar("Speech Off"); return; }
+      if (string.IsNullOrWhiteSpace(dicho)) { Isla.Voz(""); Sonar("Speech Off"); return; }
       p = Interpretar(dicho, i == Intento.Seguir, ventana);
     } else if (i == Intento.Chat) {
       if (ultimo == null) { Decir("Todavía no me pediste nada."); return; }
@@ -169,6 +174,7 @@ static class Jarvis {
   /// <summary>Junta lo que hace falta, se lo da a Claude (o a la ventana de Claude) y contesta.</summary>
   public static string Responder(Pedido p) {
     Log("pedido: " + p.Texto);
+    Isla.Voz("pensando");
     ultimo = p;
     Isla.Tarea("Jarvis: " + p.Texto, "running");
     if (p.TextoPantalla == null && p.Imagen == null) Contexto.Completar(p);
@@ -234,13 +240,16 @@ static class Jarvis {
       .FirstOrDefault();
     if (elegida != null) voz.SelectVoice(elegida.Name);
     voz.Rate = Math.Max(-10, Math.Min(10, C.Velocidad));
+    // Solo lo que dice ahora apaga el borde: lo cortado por un pedido nuevo ya no es "hablando".
+    voz.SpeakCompleted += (s, e) => { if (e.Prompt == hablando) Isla.Voz(""); };
   }
 
   public static void Decir(string texto) {
-    if (string.IsNullOrWhiteSpace(texto)) return;
+    if (string.IsNullOrWhiteSpace(texto) || !C.Hablar) { Isla.Voz(""); return; }
     if (voz == null) Voz();
-    if (!C.Hablar) return;
+    hablando = null;
     voz.SpeakAsyncCancelAll();
+    Isla.Voz("hablando");
     hablando = voz.SpeakAsync(ParaLeer(texto));
   }
 
@@ -249,6 +258,7 @@ static class Jarvis {
   /// <summary>Espera a que termine de hablar (para la línea de comandos).</summary>
   public static void Callado() {
     while (hablando != null && !hablando.IsCompleted) Thread.Sleep(100);
+    Isla.Voz("");
   }
 
   static string ParaLeer(string texto) {
