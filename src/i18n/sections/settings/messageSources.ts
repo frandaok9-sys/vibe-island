@@ -80,7 +80,7 @@ export const en: SettingsMessageSourcesText = {
   captureFindApp: "Find an app",
   captureRemove: "Remove",
   captureSystem: "Open Windows notification settings",
-  captureLocalHint: "Fly Island keeps up to 200 notifications from selected apps on this device. Manage system banners and sounds in Windows.",
+  captureLocalHint: "Vibe Island keeps up to 200 notifications from selected apps on this device. Manage system banners and sounds in Windows.",
   captureEnable: "Enable notification capture", captureSave: "Save", captureReset: "Reset", captureSoundTitle: "Capture notification sound", captureSoundMode: "Sound", captureSoundAgent: "Agent completion sound", captureSoundCustom: "Custom audio", captureSoundOff: "Off", captureSoundFollow: "Follow global", captureSoundUpload: "Upload audio", captureSoundPreview: "Preview", historyTitle: "Notification history", historyClear: "Clear history", historyEmpty: "No notifications yet", historyHint: "Notifications from WhatsApp, Gmail, Mercado Libre, Tienda Nube and other sites and apps show up here, plus your phone's through Phone Link and your plugins' notices, such as sales and Jarvis.", chinaSources: "QQ and WeChat", captureKeywords: "Filter keywords (one per line)", captureAdd: "Add app", filteredTitle: "Filtered notifications", filteredClear: "Clear", filteredEmpty: "No filtered notifications",
   qqTitle: "QQ notifications",
   qqHint: "Reads the title and preview of QQ messages from Windows notifications and keeps them in memory for this run only. QQ must be signed in with system notifications on.",

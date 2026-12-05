@@ -173,7 +173,7 @@ export function IslandHeader({
   const title = (
     <div className="island__title" data-page-button-fixed={labeled ? "" : undefined}>
       {!agentInRow && agent}
-      {showTitle && <span>fly-island</span>}
+      {showTitle && <span>Vibe Island</span>}
     </div>
   );
   const collapseTarget = (

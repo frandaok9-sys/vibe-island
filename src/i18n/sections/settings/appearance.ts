@@ -137,7 +137,7 @@ export const zhCN: SettingsAppearanceText = {
     collapsed: "折叠",
     expanded: "展开",
     sessions: {
-      needs: { project: "fly-island", title: "设置页切换动画" },
+      needs: { project: "Vibe Island", title: "设置页切换动画" },
       yourTurn: { project: "notes", title: "整理周报大纲" },
       done: { project: "api-server", title: "修复登录超时" },
     },
@@ -154,7 +154,7 @@ export const zhCN: SettingsAppearanceText = {
     moveLabel: (name) => `调整"${name}"的顺序，可以拖动或按上下方向键`,
     showCover: "显示歌曲封面",
     showCoverHint: "显示歌词时，在歌词前面放这首歌的封面",
-    idleText: { title: "空闲时显示的文字", hint: "没有别的内容时岛上显示这段文字（最多 40 个字），留空则按“显示标题”的设置显示 fly-island。", placeholder: "fly-island",
+    idleText: { title: "空闲时显示的文字", hint: "没有别的内容时岛上显示这段文字（最多 40 个字），留空则按“显示标题”的设置显示 Vibe Island。", placeholder: "Vibe Island",
       pendingTitle: "有待办但没开始时显示", pendingHint: "有待办、但还没开始做任何一项时，岛上显示什么。", pendingCount: "剩余数量", pendingIdleText: "空闲文字" },
     layout: {
       title: "岛上的排列",
@@ -217,7 +217,7 @@ export const en: SettingsAppearanceText = {
     collapsed: "Collapsed",
     expanded: "Expanded",
     sessions: {
-      needs: { project: "fly-island", title: "Settings page transition" },
+      needs: { project: "Vibe Island", title: "Settings page transition" },
       yourTurn: { project: "notes", title: "Weekly report outline" },
       done: { project: "api-server", title: "Fix the login timeout" },
     },
@@ -234,7 +234,7 @@ export const en: SettingsAppearanceText = {
     moveLabel: (name) => `Reorder "${name}": drag, or press the up and down arrow keys`,
     showCover: "Show the song's cover",
     showCoverHint: "The song's cover in front of the lyric line",
-    idleText: { title: "Idle text", hint: "Shown when nothing else is (up to 40 characters). Empty keeps fly-island, as the Show title setting decides.", placeholder: "fly-island",
+    idleText: { title: "Idle text", hint: "Shown when nothing else is (up to 40 characters). Empty keeps Vibe Island, as the Show title setting decides.", placeholder: "Vibe Island",
       pendingTitle: "When todos are pending but none started", pendingHint: "What the island shows when there are todos but you have not started one.", pendingCount: "Count left", pendingIdleText: "Idle text" },
     layout: {
       title: "On the island",

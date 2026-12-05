@@ -8,6 +8,7 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 
 | Cambio | Dónde |
 | --- | --- |
+| **Marca propia**: se llama **Vibe Island** en la isla, la bandeja, las ventanas, Ajustes, el Administrador de tareas y los textos (en español decía "isla-mosca"). Ícono nuevo: la isla negra colgando del borde, con el borde celeste de Jarvis y una onda de voz. En **Acerca de**, una fila "Basado en fly-island" (de flyl1u, GPL-3.0) reemplaza el grupo de WeChat, la estrella, la propina y el sitio del autor original; tampoco se muestra su historial de versiones. Capturas y exportaciones nuevas se guardan como `VibeIsland_…` y en `Documentos\Vibe Island` | `tauri.conf.json` (`productName`), `src-tauri/icons/` (desde `mark.svg` con `pnpm tauri icon`), `ProjectSettingsSection.tsx`, `AboutSettingsPage.tsx`, `src/i18n/` |
 | Idioma por defecto: español (si el sistema está en otro idioma no soportado) | `src/i18n/index.ts` |
 | Abre en la página de **IA / Agentes** en vez de Tareas | `src/windows/island/lastPage.ts` |
 | Avisos de WeChat, QQ y correo de QQ apagados por defecto (Ajustes → Mensajes → **QQ y WeChat (China)**) | `onboarding/defaults.ts`, `notification-capture/vibeDefaults.ts` |
@@ -36,6 +37,8 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | **Jarvis**, asistente de voz: decís "Jarvis", le pedís algo, mira la ventana que tenés al frente si hace falta y le pregunta a tu Claude; te contesta en voz y en la isla | `tools/jarvis/` |
 | **La isla responde a Jarvis**: mientras escucha, piensa o habla, el borde de abajo se ilumina en celeste y respira, bien sutil; se apaga solo al terminar (o a los 4 minutos si Jarvis se colgó) | `features/voice/voicePhase.ts`, `useVoiceGlow.ts`, `IslandVoiceGlow.css`, `tools/jarvis/` |
 | **Luz del vidrio solo con el mouse encima**: en el material Vidrio líquido, el brillo que sigue al cursor se apaga al sacar el mouse en vez de quedar fijo | `useGlassPointer.ts`, `IslandGlass.css` |
+
+**Lo que sigue llamándose fly-island por dentro, a propósito**: el identificador `com.flyisland.app` (ahí viven tus ajustes y la sesión del WebView; cambiarlo sería empezar de cero), el ejecutable `fly-island.exe` (`mainBinaryName`; por eso aparece así en *Detalles* del Administrador de tareas), las claves `fly-island-*`, los hooks y la regla que se instalan en Claude Code, la etiqueta `app: "fly-island"` de las copias de seguridad (si no, tus copias viejas no se podrían importar), el valor `Fly Island` del inicio con Windows y las notas de `docs/releases/`. Nada de eso se ve en el uso normal.
 
 Si ya habías abierto la isla antes, al primer arranque de esta versión se pasa sola a negro con curvas y a la disposición simple: reproductor clásico, sin Tareas, Archivos, Traducción ni historial del portapapeles, sin Antigravity y solo con el anillo de cuota de Claude Code. En una segunda tanda también achica la isla abierta, deja la canción solo al cambiar de tema, prende el aviso lateral, apaga QQ, WeChat y el correo, y prende la captura de notificaciones de las apps de arriba. En una tercera tanda vuelven las Tareas, se instala Hora y clima y el punto pasa a naranja (si habías elegido otro color, queda el tuyo). Cada tanda pasa una sola vez; después respeta lo que elijas en Ajustes.
 

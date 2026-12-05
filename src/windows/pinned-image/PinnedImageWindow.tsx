@@ -108,7 +108,7 @@ export function PinnedImageWindow() {
       const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
       const path = await saveDialog({
         title: t.saveTitle,
-        defaultPath: `FlyIsland-${stamp}.png`,
+        defaultPath: `VibeIsland-${stamp}.png`,
         filters: [{ name: "PNG", extensions: ["png"] }],
       });
       if (!path) return;

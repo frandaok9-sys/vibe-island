@@ -43,7 +43,7 @@ export function ScreenshotSaveDialog({ png, source, onDone, onClose }: Props) {
     const pad = (value: number) => String(value).padStart(2, "0");
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
   }, []);
-  const [name, setName] = useState(`FlyIsland_${stamp}`);
+  const [name, setName] = useState(`VibeIsland_${stamp}`);
   const [format, setFormat] = useState<Format>("png");
   const [quality,setQuality]=useState(90);
   const [width, setWidth] = useState(0);

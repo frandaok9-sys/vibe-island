@@ -21,6 +21,9 @@ export type SettingsProjectText = {
   communityLoadFailed: string;
   star: string;
   starHint: string;
+  /** Vibe Island fork: the About row that credits the project it is built on (GPL-3.0). */
+  credit: string;
+  creditHint: string;
   /** The sidebar link to the author's site, under About. */
   author: string;
   /** The row that opens the author's two payment codes in place. */
@@ -87,7 +90,7 @@ export type SettingsProjectText = {
 
 export const zhCN: SettingsProjectText = {
   title: "关于小岛",
-  appName: "fly-island",
+  appName: "Vibe Island",
   versionChip: (version) => `v${version}`,
   description: "在屏幕顶部集中待办、剪贴板、音乐、快捷翻译、AI 状态和消息提醒。",
   quit: "退出岛屿",
@@ -104,6 +107,8 @@ export const zhCN: SettingsProjectText = {
   communityLoadFailed: "二维码没加载出来，检查一下网络后再点开试试。",
   star: "觉得小岛还不错？",
   starHint: "去 GitHub 给小岛一颗 Star",
+  credit: "基于 fly-island",
+  creditHint: "flyl1u 的开源项目，采用 GPL-3.0 许可；Vibe Island 是它的修改版。",
   author: "关于作者",
   support: "打赏作者",
   supportHint: "觉得好用的话，请作者喝杯咖啡",
@@ -163,7 +168,7 @@ export const zhCN: SettingsProjectText = {
 
 export const en: SettingsProjectText = {
   title: "About the island",
-  appName: "fly-island",
+  appName: "Vibe Island",
   versionChip: (version) => `v${version}`,
   description: "Todos, clipboard, music, quick translation, AI status, and message alerts, gathered at the top of the screen.",
   quit: "Quit the island",
@@ -180,6 +185,8 @@ export const en: SettingsProjectText = {
   communityLoadFailed: "Couldn't load the QR code. Check your connection and open this again.",
   star: "Enjoying your little island?",
   starHint: "Give it a Star on GitHub",
+  credit: "Based on fly-island",
+  creditHint: "An open-source project by flyl1u, licensed under GPL-3.0; Vibe Island is a modified version of it.",
   author: "About the author",
   support: "Support the author",
   supportHint: "Buy the author a coffee if you like it",

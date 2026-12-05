@@ -1,15 +1,17 @@
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
 import { SettingsRow } from "../../components/settings/SettingsRow";
-import { ProjectIdentitySection, ProjectLinksSection } from "../../features/updater/ProjectSettingsSection";
-import { ChangelogSection } from "../../features/updater/ChangelogSection";
+import { ProjectCreditSection, ProjectIdentitySection } from "../../features/updater/ProjectSettingsSection";
 import { UpdateSettingsSection } from "../../features/updater/UpdateSettingsSection";
 import { GithubMirrorSettingsSection } from "../../features/updater/GithubMirrorSettingsSection";
 import { AppLogSettingsSection } from "../../features/diagnostics/AppLogSettingsSection";
 import { useTranslation } from "../../i18n";
 import { quitIsland } from "./api";
 
-/** About: the island, updates, one group with the links, the changelog, and quitting. */
+/**
+ * About: the island, updates, the credit to fly-island, and quitting. Vibe Island fork: the
+ * changelog is fly-island's release notes, so it is not shown; this fork's notes are VIBE-ISLAND.md.
+ */
 export function AboutSettingsPage() {
   const text = useTranslation().settings.project;
 
@@ -18,9 +20,8 @@ export function AboutSettingsPage() {
       <ProjectIdentitySection />
       <UpdateSettingsSection />
       <GithubMirrorSettingsSection />
-      <ProjectLinksSection />
+      <ProjectCreditSection />
       <AppLogSettingsSection />
-      <ChangelogSection />
       <SettingsGroup>
         <SettingsRow
           title={text.quit}

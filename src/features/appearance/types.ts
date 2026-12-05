@@ -161,7 +161,7 @@ export type IslandSettings = BatteryPreferences & {
   customTodoIconSvg: string;
   /** Every uploaded custom SVG, newest first. */
   customTodoIconSvgs: string[];
-  /** Custom text for the idle collapsed island; empty keeps "fly-island" (idleText.ts). */
+  /** Custom text for the idle collapsed island; empty keeps "Vibe Island" (idleText.ts). */
   idleText: string;
   /** What shows when todos are pending but none is started. */
   todoPendingDisplay: TodoPendingDisplay;

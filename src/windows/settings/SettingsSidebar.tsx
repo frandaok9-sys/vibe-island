@@ -1,8 +1,4 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { ArrowUpRight } from "lucide-react";
-import { isTauri } from "@tauri-apps/api/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { PROJECT_AUTHOR_URL } from "../../features/updater/projectLinks";
 import { useCommunityInvite } from "../../features/updater/useCommunityInvite";
 import { standalonePages } from "../../features/plugins/placement.ts";
 import { usePlacedPlugins } from "../../features/plugins/usePlacedPlugins";
@@ -79,22 +75,8 @@ export function SettingsSidebar({
             aria-label={group.label ? text.groups[group.label] : undefined}
           >
             <ul>
+              {/* Vibe Island fork: no link to fly-island's author's site under About; the credit is on About. */}
               {group.categories.map(item)}
-              {group.label === null && (
-                // 不是设置页：点一下直接用系统浏览器打开作者的网站。
-                <li>
-                  <a className="settings-sidebar__item settings-sidebar__item--link" href={PROJECT_AUTHOR_URL} target="_blank" rel="noreferrer"
-                    onClick={(event) => {
-                      if (!isTauri()) return;
-                      event.preventDefault();
-                      void openUrl(PROJECT_AUTHOR_URL).catch((error) => console.error("Failed to open the author's site", error));
-                    }}>
-                    <SettingsCategoryIcon name="author" />
-                    <span>{t.settings.project.author}</span>
-                    <ArrowUpRight className="settings-sidebar__external" size={13} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" />
-                  </a>
-                </li>
-              )}
             </ul>
           </section>
         ))}

@@ -200,7 +200,7 @@ pub fn run() {
             })
         });
     if let Err(error) = result {
-        eprintln!("error while running Fly Island: {error}");
+        eprintln!("error while running Vibe Island: {error}");
         std::process::exit(1);
     }
 }
