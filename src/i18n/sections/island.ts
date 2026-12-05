@@ -27,6 +27,11 @@ export type IslandText = {
   calendar: string;
   shelfCount: (count: number) => string;
   layoutEditor: string;
+  /** Vibe Island fork: what an app that just started capturing uses (IslandLights.tsx). */
+  privacyMicrophone: string;
+  privacyCamera: string;
+  microphoneInUse: (app: string) => string;
+  cameraInUse: (app: string) => string;
 };
 
 export const zhCN: IslandText = {
@@ -55,6 +60,10 @@ export const zhCN: IslandText = {
   calendar: "日历",
   shelfCount: (count) => `文件中转里有 ${count} 个文件`,
   layoutEditor: "布局编辑",
+  privacyMicrophone: "麦克风",
+  privacyCamera: "摄像头",
+  microphoneInUse: (app) => `${app} 正在使用麦克风`,
+  cameraInUse: (app) => `${app} 正在使用摄像头`,
 };
 
 export const en: IslandText = {
@@ -83,4 +92,8 @@ export const en: IslandText = {
   calendar: "Calendar",
   shelfCount: (count) => (count === 1 ? "1 file on the shelf" : `${count} files on the shelf`),
   layoutEditor: "Layout editor",
+  privacyMicrophone: "microphone",
+  privacyCamera: "camera",
+  microphoneInUse: (app) => `${app} is using the microphone`,
+  cameraInUse: (app) => `${app} is using the camera`,
 };

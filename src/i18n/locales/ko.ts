@@ -297,6 +297,10 @@ const ko: Translations = {
     calendar: "달력",
     shelfCount: (count) => (count === 1 ? "선반에 파일 1개" : `선반에 있는 ${count} 파일`),
     layoutEditor: "레이아웃 편집기",
+    privacyMicrophone: "마이크",
+    privacyCamera: "카메라",
+    microphoneInUse: (app) => `${app}에서 마이크 사용 중`,
+    cameraInUse: (app) => `${app}에서 카메라 사용 중`,
   },
   battery: {
     name: "노트북 배터리",

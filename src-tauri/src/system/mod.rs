@@ -6,8 +6,10 @@ mod browser_apps;
 pub(crate) mod folder_dialog;
 pub(crate) mod fonts;
 pub(crate) mod fullscreen;
+pub(crate) mod island_lights;
 pub(crate) mod github_sources;
 mod fullscreen_hold;
+mod privacy_use;
 pub(crate) mod theme_file;
 pub(crate) mod startup;
 pub(crate) mod todo_export;
@@ -51,6 +53,7 @@ macro_rules! tauri_commands {
             crate::system::folder_dialog::pick_folder,
             crate::system::fonts::list_installed_fonts,
             crate::system::fullscreen::get_foreground_fullscreen,
+            crate::system::island_lights::get_privacy_in_use,
             crate::system::startup::get_launch_at_startup,
             crate::system::startup::set_launch_at_startup,
             crate::system::startup::is_launch_at_startup_disabled,

@@ -57,6 +57,7 @@ import { useVoiceGlow } from "./useVoiceGlow";
 import { TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT } from "./layout";
 import { UsageRingContext } from "./UsageRing";
 import { SideNotice } from "./SideNotice";
+import { IslandLights } from "./IslandLights";
 import "./IslandLimeGlass.css";
 // Must stay the last import: IslandApp.css overrides the feature styles above.
 import "./IslandApp.css";
@@ -390,6 +391,7 @@ ${media.mediaState.artist}` : null);
           notebookProps={notebookProps}
         />
       </IslandShell>
+      <IslandLights mode={mode} isTucked={isTucked} quiet={game.quiet} />
       </UsageRingContext>
       <SideNotice preview={collapsed ? sidePreview : null} />
     </main>

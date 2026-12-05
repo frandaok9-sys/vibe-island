@@ -239,3 +239,26 @@ export function listenIslandOutsideClick(handler: () => void) {
   return listen<null>(OUTSIDE_CLICK_EVENT, () => handler());
 }
 
+// Mirror SYSTEM_VOLUME_CHANGED_EVENT and PRIVACY_IN_USE_CHANGED_EVENT in
+// src-tauri/src/system/island_lights.rs (Vibe Island fork: IslandLights.tsx).
+export const SYSTEM_VOLUME_CHANGED_EVENT = "system-volume-changed";
+export const PRIVACY_IN_USE_CHANGED_EVENT = "privacy-in-use-changed";
+
+/** Mirrors SystemVolume in src-tauri/src/system/island_lights.rs. Level is 0..1. */
+export type SystemVolume = { level: number; muted: boolean };
+
+/** Mirrors PrivacyInUse in src-tauri/src/system/island_lights.rs: app names, sorted. */
+export type PrivacyInUse = { microphone: string[]; camera: string[] };
+
+/** The system volume, only when it changes (keys, the flyout, another app). */
+export function listenSystemVolume(handler: (volume: SystemVolume) => void): Promise<UnlistenFn> {
+  return listen<SystemVolume>(SYSTEM_VOLUME_CHANGED_EVENT, ({ payload }) => handler(payload));
+}
+
+export function listenPrivacyInUse(handler: (state: PrivacyInUse) => void): Promise<UnlistenFn> {
+  return listen<PrivacyInUse>(PRIVACY_IN_USE_CHANGED_EVENT, ({ payload }) => handler(payload));
+}
+
+export function getPrivacyInUse() {
+  return invoke<PrivacyInUse>("get_privacy_in_use");
+}

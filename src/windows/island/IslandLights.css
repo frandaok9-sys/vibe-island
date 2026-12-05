@@ -1,0 +1,246 @@
+/*
+ * Vibe Island fork: the island's lights (IslandLights.tsx). Everything here sits inside the
+ * island's surface, which clips it to the shape, and never catches the cursor, so hover-to-open
+ * and the tucked hot zone behave as before. Only opacity and transform move.
+ *
+ * The light is the accent: lime on frosted glass (IslandLimeGlass.css), cyan on the black island.
+ * The privacy colours are the ones phones use for the same thing: amber microphone, green camera.
+ */
+.island-lights {
+  --lights-accent: var(--color-accent);
+  --lights-ink: rgb(var(--ink-rgb));
+  --lights-track: rgba(var(--ink-rgb), 0.14);
+  --lights-mic: #ff9f0a;
+  --lights-camera: #30d158;
+  --lights-ease: cubic-bezier(0.22, 1.25, 0.36, 1);
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  color: var(--lights-ink);
+}
+
+.island-lights[data-muted] {
+  --lights-accent: rgba(var(--ink-rgb), 0.42);
+}
+
+/* ── The closed island: its contents step aside for the volume or an app's name. ── */
+:root[data-island-hud] .island--collapsed:not(.island--tucked) .island__collapsed {
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 140ms ease, transform 220ms ease;
+}
+
+.island-lights__hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 15px;
+  opacity: 0;
+  transform: translateY(5px) scale(0.97);
+  transition: opacity 260ms ease, transform 320ms ease;
+}
+
+.island-lights[data-place="collapsed"][data-hud] .island-lights__hud {
+  opacity: 1;
+  transform: none;
+  transition: opacity 160ms ease 40ms, transform 420ms var(--lights-ease) 40ms;
+}
+
+.island-lights__glyph {
+  flex: none;
+  color: var(--lights-accent);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--lights-accent) 55%, transparent));
+}
+
+/* A bar of light: a full-width fill slid in from the left, so its rounded tip stays round. */
+.island-lights__track {
+  position: relative;
+  flex: 1;
+  min-width: 36px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--lights-track);
+  box-shadow: inset 0 0 0 0.5px rgba(var(--ink-rgb), 0.08);
+}
+
+.island-lights__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--lights-accent) 55%, transparent) 0%,
+    var(--lights-accent) 72%,
+    color-mix(in srgb, var(--lights-accent) 45%, #fff) 100%
+  );
+  transform: translateX(calc((var(--volume-level, 0) - 1) * 100%));
+  transition: transform 260ms var(--lights-ease);
+}
+
+.island-lights__value {
+  flex: none;
+  min-width: 3ch;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  text-align: right;
+}
+
+.island-lights[data-muted] .island-lights__value {
+  opacity: 0.55;
+}
+
+/* An app started capturing: its device in its colour, then the app, then what it uses. */
+.island-lights__badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #1a1204;
+  background: var(--lights-mic);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--lights-mic) 55%, transparent);
+}
+
+.island-lights__badge[data-device="camera"] {
+  color: #04170a;
+  background: var(--lights-camera);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--lights-camera) 55%, transparent);
+}
+
+.island-lights__app {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.island-lights__what {
+  flex: none;
+  margin-left: auto;
+  font-size: 11.5px;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+/* ── The light itself: a glow rising from the island's lower rim, brighter as the volume rises. ── */
+.island-lights__bloom {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--lights-accent) 50%, transparent),
+    inset 0 -16px 18px -13px color-mix(in srgb, var(--lights-accent) 70%, transparent);
+  opacity: 0;
+  transition: opacity 520ms ease;
+}
+
+.island-lights[data-place="collapsed"][data-hud="volume"] .island-lights__bloom {
+  opacity: calc(0.3 + var(--volume-level, 0) * 0.7);
+  transition: opacity 180ms ease;
+}
+
+.island-lights[data-muted] .island-lights__bloom {
+  opacity: 0 !important;
+}
+
+/* ── Tucked: the bar left at the top edge fills with the light instead. ── */
+.island-lights__lip {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 1.5px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+
+/* The "line" tuck is a short 5px bar: the light fills all of it. */
+.island--tuck-line .island-lights__lip {
+  inset: 0;
+  height: auto;
+  border-radius: inherit;
+}
+
+.island-lights[data-place="tucked"][data-hud="volume"] .island-lights__lip {
+  opacity: 1;
+  transition: opacity 120ms ease;
+}
+
+/* ── Privacy: a small light on the lip while an app captures, closed or tucked. ── */
+.island-lights__privacy {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  display: flex;
+  gap: 4px;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 360ms ease;
+}
+
+.island--tuck-line .island-lights__privacy {
+  top: 0;
+  bottom: 0;
+  align-items: center;
+}
+
+.island-lights:is([data-place="collapsed"], [data-place="tucked"]) .island-lights__privacy[data-on] {
+  opacity: 1;
+}
+
+.island-lights__dot {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--lights-mic);
+  box-shadow: 0 0 6px var(--lights-mic);
+}
+
+.island-lights__dot[data-device="camera"] {
+  background: var(--lights-camera);
+  box-shadow: 0 0 6px var(--lights-camera);
+}
+
+.island-lights__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .island-lights__privacy[data-on] .island-lights__dot {
+    animation: island-lights-breathe 2.8s ease-in-out infinite;
+  }
+}
+
+@keyframes island-lights-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island-lights__hud,
+  :root[data-island-hud] .island--collapsed:not(.island--tucked) .island__collapsed {
+    transform: none !important;
+    transition-property: opacity !important;
+  }
+
+  .island-lights__fill {
+    transition: none;
+  }
+}

@@ -9,7 +9,7 @@ use windows::{
         Foundation::ERROR_FILE_NOT_FOUND,
         System::Registry::{
             RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY, REG_BINARY, REG_SZ, RRF_RT_REG_BINARY,
-            RRF_RT_REG_SZ,
+            RRF_RT_REG_QWORD, RRF_RT_REG_SZ,
         },
     },
 };
@@ -130,6 +130,30 @@ pub(crate) fn read_binary(root: HKEY, subkey: &str, value: &str) -> Option<Vec<u
         return None;
     }
     Some(data[..bytes as usize].to_vec())
+}
+
+/// Reads a `REG_QWORD` value under `root\subkey`, such as a FILETIME. Returns `None` when the key
+/// or value does not exist or is not a QWORD.
+pub(crate) fn read_qword(root: HKEY, subkey: &str, value: &str) -> Option<u64> {
+    let subkey = HSTRING::from(subkey);
+    let value = HSTRING::from(value);
+    let mut data = 0u64;
+    let mut bytes = std::mem::size_of::<u64>() as u32;
+    // SAFETY: `subkey` and `value` are NUL-terminated wide strings that outlive the call. `data`
+    // is a writable u64 of exactly `bytes` bytes and `bytes` is a valid in/out pointer; with
+    // RRF_RT_REG_QWORD RegGetValueW writes 8 bytes or fails.
+    let result = unsafe {
+        RegGetValueW(
+            root,
+            &subkey,
+            &value,
+            RRF_RT_REG_QWORD,
+            None,
+            Some((&mut data as *mut u64).cast()),
+            Some(&mut bytes),
+        )
+    };
+    (result.is_ok() && bytes as usize == std::mem::size_of::<u64>()).then_some(data)
 }
 
 /// Writes `data` as the `REG_SZ` value `value` under `root\subkey`, creating the key if needed.

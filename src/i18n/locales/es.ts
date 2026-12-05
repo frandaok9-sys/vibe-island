@@ -297,6 +297,10 @@ const es: Translations = {
     calendar: "Calendario",
     shelfCount: (count) => (count === 1 ? "1 archivo en el estante" : `Archivos ${count} en el estante`),
     layoutEditor: "editor de diseño",
+    privacyMicrophone: "micrófono",
+    privacyCamera: "cámara",
+    microphoneInUse: (app) => `${app} está usando el micrófono`,
+    cameraInUse: (app) => `${app} está usando la cámara`,
   },
   battery: {
     name: "Batería del portátil",

@@ -297,6 +297,10 @@ const ja: Translations = {
     calendar: "カレンダー",
     shelfCount: (count) => (count === 1 ? "棚にファイルが 1 つあります" : `シェルフ上の ${count} ファイル`),
     layoutEditor: "レイアウトエディター",
+    privacyMicrophone: "マイク",
+    privacyCamera: "カメラ",
+    microphoneInUse: (app) => `${app} がマイクを使用中`,
+    cameraInUse: (app) => `${app} がカメラを使用中`,
   },
   battery: {
     name: "ノートPCバッテリー",
