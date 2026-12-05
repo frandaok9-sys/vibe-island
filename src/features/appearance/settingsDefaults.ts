@@ -213,11 +213,20 @@ export const VIBE_FILL_SETTINGS: Pick<IslandSettings, "todoEnabled" | "pulseColo
   todoEnabled: true, pulseColor: "#D97757",
 };
 
+/**
+ * Vibe Island fork (2026-12-05, fourth pass): the "glass sidebar" look the owner showed in a reel,
+ * a grey frosted pane over the blurred desktop with lime for what is new or primary
+ * (IslandLimeGlass.css). Material: Classic brings back the black island and its cyan.
+ */
+export const VIBE_GLASS_SETTINGS: Pick<IslandSettings, "material" | "glassBlur" | "glassIntensity"> = {
+  material: "frostedGlass", glassBlur: 85, glassIntensity: 100,
+};
+
 /** Owner's preferences (2026-11-27), seeded only into a completely new profile. */
 export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   ...DEFAULT_SETTINGS,
   localFontFamily: "KaiTi",
-  glassIntensity: 100,
+  // glassIntensity 100 comes with VIBE_GLASS_SETTINGS.
   collapsedScale: 0.92,
   collapsedAutoWidthMin: 240,
   collapsedAutoWidthMax: 275,
@@ -245,4 +254,5 @@ export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   ...VIBE_SIMPLE_SETTINGS,
   ...VIBE_FOCUS_SETTINGS,
   ...VIBE_FILL_SETTINGS,
+  ...VIBE_GLASS_SETTINGS,
 };

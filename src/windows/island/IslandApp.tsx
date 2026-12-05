@@ -57,6 +57,7 @@ import { useVoiceGlow } from "./useVoiceGlow";
 import { TODO_DATE_PICKER_EXPANDED_ISLAND_HEIGHT } from "./layout";
 import { UsageRingContext } from "./UsageRing";
 import { SideNotice } from "./SideNotice";
+import "./IslandLimeGlass.css";
 // Must stay the last import: IslandApp.css overrides the feature styles above.
 import "./IslandApp.css";
 

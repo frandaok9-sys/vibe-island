@@ -1,5 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { migrateMusicPageStyle, migrateVibeFill, migrateVibeFocus, migrateVibeLook, migrateVibeSimple } from "../../features/appearance/storage.ts";
+import { migrateMusicPageStyle, migrateVibeFill, migrateVibeFocus, migrateVibeGlass, migrateVibeLook, migrateVibeSimple } from "../../features/appearance/storage.ts";
 import { getClipboardHistory, setClipboardHistorySettings } from "../../features/clipboard/api.ts";
 import { setAppLogEnabled } from "../../features/diagnostics/api.ts";
 import { captureNoticesOnce } from "../../features/notification-capture/vibeDefaults.ts";
@@ -35,6 +35,7 @@ export async function initializeFirstLaunchDefaults(mainWindow: boolean): Promis
     migrateVibeFocus();
     // A fuller island: the clock and weather plugin comes installed (weather waits for a city).
     if (migrateVibeFill() && !loadInstalledNativePlugins().clockWeather) saveNativePluginInstalled("clockWeather", true);
+    migrateVibeGlass();
     captureFirstLaunch(firstLaunch);
     if (mainWindow) await Promise.all([turnOffClipboardHistoryOnce(firstLaunch), captureNoticesOnce()]);
     if (!mainWindow || !firstLaunch) return;
