@@ -50,6 +50,9 @@ static class Cerebro {
       "-p", "--output-format", "json", "--model", p.AFondo ? Jarvis.C.ModeloAFondo : Jarvis.C.Modelo,
       "--system-prompt", Sistema, "--tools", "Read", "--allowedTools", "Read",
       "--strict-mcp-config", "--disable-slash-commands",
+      // Sin la configuración del usuario: sus hooks son los de la isla, y cada respuesta de Jarvis
+      // dejaría el punto en amarillo ("respondió, sin mirar") sin ventana a la que volver.
+      "--setting-sources", "project,local",
     };
     if (p.Seguir) args.Add("--continue");
     var salida = Correr(exe, args, p.Mensaje(), 180000);
