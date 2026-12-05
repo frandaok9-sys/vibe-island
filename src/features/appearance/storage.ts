@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, normalizeSettings } from "./settings.ts";
-import { FIRST_LAUNCH_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_SIMPLE_SETTINGS } from "./settingsDefaults.ts";
+import { FIRST_LAUNCH_SETTINGS, VIBE_FILL_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_SIMPLE_SETTINGS } from "./settingsDefaults.ts";
 import { COLLAPSED_CORNER_RADIUS, DEFAULT_ISLAND_CORNER_RADIUS } from "./settingsLimits.ts";
 import type { IslandSettings } from "./types";
 import { readJson, readString, writeJson, writeString } from "../../lib/storage.ts";
@@ -18,6 +18,7 @@ export const COLOR_PRESETS_KEY = "fly-island-color-presets";
 export const VIBE_LOOK_MIGRATION_KEY = "fly-island-vibe-look-v1";
 export const VIBE_SIMPLE_MIGRATION_KEY = "fly-island-vibe-simple-v1";
 export const VIBE_FOCUS_MIGRATION_KEY = "fly-island-vibe-focus-v2";
+export const VIBE_FILL_MIGRATION_KEY = "fly-island-vibe-fill-v1";
 
 /** Called inside the shared startup lock, before any window reads its settings. */
 export function migrateMusicPageStyle(): void {
@@ -67,6 +68,17 @@ export function migrateVibeFocus(): boolean {
 }
 
 /** Writes `patch` over a saved, readable settings object once; true only on the run that did it. */
+/**
+ * Vibe Island fork, third pass, once: to-dos back on, and the resting light in Claude's orange
+ * unless the user picked a colour of their own. True only on the run that did it.
+ */
+export function migrateVibeFill(): boolean {
+  const archived = readJson(STORAGE_KEY);
+  const pulse = archived && typeof archived === "object" && !Array.isArray(archived) ? (archived as Record<string, unknown>).pulseColor : undefined;
+  const ownColour = typeof pulse === "string" && pulse.toUpperCase() !== DEFAULT_SETTINGS.pulseColor.toUpperCase();
+  return migrateOnce(VIBE_FILL_MIGRATION_KEY, ownColour ? { todoEnabled: true } : VIBE_FILL_SETTINGS);
+}
+
 function migrateOnce(key: string, patch: Partial<IslandSettings>): boolean {
   if (readString(key) === "1") return false;
   const archived = readJson(STORAGE_KEY);

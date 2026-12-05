@@ -1,0 +1,102 @@
+/*
+ * Vibe Island fork (2026-12-05): the page buttons as one centred row of solid glyphs
+ * (features/appearance/pageGlyphs.tsx), the way the phone draws its own controls. The AI light
+ * leads the row in its state colour; the open page is full ink on a soft pill and the others are
+ * dimmed. The window buttons stay on the right, and the empty header still collapses the island.
+ * Only the "icons" page button style: capsules and icons with names keep their own layout.
+ */
+.island__header:not(.island__header--icon-label) {
+  grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+  gap: 4px;
+}
+
+.island__header:not(.island__header--icon-label) > .island__collapse-target {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+.island__header:not(.island__header--icon-label) > :is(.island__title, .editor-dots, .window-actions) {
+  position: relative;
+  z-index: 1;
+  grid-row: 1;
+}
+
+.island__header:not(.island__header--icon-label) > .island__title {
+  grid-column: 2;
+}
+
+.island__header:not(.island__header--icon-label) > .editor-dots {
+  grid-column: 3;
+  justify-self: center;
+  padding-left: 0;
+}
+
+.island__header:not(.island__header--icon-label) > .window-actions {
+  grid-column: 4;
+  justify-self: end;
+}
+
+/* One ink for every page: dim at rest, brighter under the pointer, full on the open page. */
+.island__header .dot-button--icon {
+  --page-icon-color: rgb(var(--island-ink-rgb, 241, 240, 246));
+  color: rgba(var(--island-ink-rgb, 241, 240, 246), 0.5);
+  transition: color 160ms ease;
+}
+
+.island__header .dot-button--icon:is(:hover, :focus-visible, .dot-button--dragging) {
+  color: rgba(var(--island-ink-rgb, 241, 240, 246), 0.85);
+}
+
+.island__header .dot-button--icon.dot-button--active {
+  color: rgb(var(--island-ink-rgb, 241, 240, 246));
+}
+
+.island__header .dot-button--icon::before {
+  inset: 5px -3px;
+  border-radius: var(--radius-pill);
+}
+
+.island__header .dot-button--icon:is(:hover, :focus-visible, .dot-button--dragging)::before {
+  background: rgba(var(--island-ink-rgb, 241, 240, 246), 0.08);
+}
+
+.island__header .dot-button--icon.dot-button--active::before {
+  background: rgba(var(--island-ink-rgb, 241, 240, 246), 0.14);
+  box-shadow: none;
+}
+
+/* The AI light: at rest it takes the collapsed island's light colour (Claude's orange). */
+.island__header .island__agent-status-icon--idle,
+.island__header .island__title .island__agent-status-icon--idle {
+  color: var(--island-pulse-color, var(--color-agent-idle));
+}
+
+.island__header .island__agent-button {
+  width: 30px;
+}
+
+.island__header .island__agent-button:hover,
+.island__header .island__agent-button--active {
+  background: rgba(var(--island-ink-rgb, 241, 240, 246), 0.12);
+}
+
+.island__header .island__agent-status-icon--running {
+  animation: island-glyph-think 1.2s ease-in-out infinite;
+}
+
+@keyframes island-glyph-think {
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island__header .island__agent-status-icon--running { animation: none; }
+}
+
+/* The window buttons on the right take the same dim ink as the pages at rest. */
+.island__header .window-actions > .island-window-button:not(.island-window-button--active) {
+  color: rgba(var(--island-ink-rgb, 241, 240, 246), 0.5);
+}
+
+.island__header .window-actions > .island-window-button:is(:hover, :focus-visible) {
+  color: rgba(var(--island-ink-rgb, 241, 240, 246), 0.9);
+}

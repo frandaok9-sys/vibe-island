@@ -204,6 +204,15 @@ export const VIBE_FOCUS_SETTINGS: Pick<IslandSettings, "expandedScale" | "collap
   expandedScale: 0.9, collapsedSongPeek: true, sideNotices: true, mailEnabled: false,
 };
 
+/**
+ * Vibe Island fork (2026-12-05, third pass): a fuller island. To-dos come back, and the resting
+ * light takes Claude's orange (it blinks while Claude thinks, IslandCollapsedBar.css). The clock
+ * and weather plugin is installed alongside (initializeDefaults.ts).
+ */
+export const VIBE_FILL_SETTINGS: Pick<IslandSettings, "todoEnabled" | "pulseColor"> = {
+  todoEnabled: true, pulseColor: "#D97757",
+};
+
 /** Owner's preferences (2026-11-27), seeded only into a completely new profile. */
 export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   ...DEFAULT_SETTINGS,
@@ -235,4 +244,5 @@ export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   clipboardCloseOnBlur: true,
   ...VIBE_SIMPLE_SETTINGS,
   ...VIBE_FOCUS_SETTINGS,
+  ...VIBE_FILL_SETTINGS,
 };

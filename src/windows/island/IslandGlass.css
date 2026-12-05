@@ -264,7 +264,9 @@
 
 /* The lens edge: light gathering where the glass curves, brightest in the corners and even along
    the sides and the bottom (an ellipse through the corners, centred a little above the middle), as
-   gradients rather than a blurred inset shadow, which repainted a 16px blur on every frame. */
+   gradients rather than a blurred inset shadow, which repainted a 16px blur on every frame.
+   Vibe Island fork: the top fade is a little weaker (1.1 rather than 1.4) because the pointer glow
+   no longer rests over it and softens it; on its own the old one read as a band along the top. */
 .island__glass-refraction::before,
 .island__material--glass::before {
   content: "";
@@ -272,7 +274,7 @@
   inset: 0;
   background:
     radial-gradient(farthest-corner at 50% 40%, transparent 66%, rgba(255, 255, 255, var(--glass-inner-glow-alpha)) 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, calc(var(--glass-inner-glow-alpha) * 1.4)), transparent 18%);
+    linear-gradient(180deg, rgba(255, 255, 255, calc(var(--glass-inner-glow-alpha) * 1.1)), transparent 18%);
 }
 
 .island__material--glass::before {
@@ -319,6 +321,24 @@
   from {
     opacity: 0;
   }
+}
+
+/* Vibe Island fork: the pointer light and its top streak show only while the pointer is over the
+   island (data-glass-pointer, useGlassPointer.ts) and fade out where they were when it leaves. */
+.island--material-liquidGlass .island__glass::before,
+.island--material-liquidGlass .island__glass-highlight {
+  opacity: 0;
+  transition: opacity 360ms ease;
+}
+
+.island--material-liquidGlass[data-glass-pointer] .island__glass::before {
+  opacity: 1;
+  transition-duration: 160ms;
+}
+
+.island--material-liquidGlass[data-glass-pointer] .island__glass-highlight {
+  opacity: var(--glass-highlight-opacity);
+  transition-duration: 160ms;
 }
 
 /* Attached, the screen edge is the top rim and there is no top edge to catch the light. The streak

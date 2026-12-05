@@ -1,16 +1,18 @@
-import { Clipboard, FolderInput, History, Languages, ListChecks, Music2, Timer, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { NotebookBatteryIcon } from "../battery/NotebookBatteryIcon";
+import { BellGlyph, ClipboardGlyph, FolderGlyph, HourglassGlyph, MusicGlyph, TodoGlyph, TranslateGlyph } from "./pageGlyphs";
 import type { PageDot } from "./types";
 
+/** Vibe Island fork: solid one-colour glyphs (pageGlyphs.tsx) instead of lucide's outlines. */
 export const PAGE_ICONS: Record<PageDot, LucideIcon> = {
-  todo: ListChecks,
-  music: Music2,
-  clipboard: Clipboard,
-  shelf: FolderInput,
-  translation: Languages,
+  todo: TodoGlyph,
+  music: MusicGlyph,
+  clipboard: ClipboardGlyph,
+  shelf: FolderGlyph,
+  translation: TranslateGlyph,
   // The notebook battery keeps the mark its card and its settings entry use; the plain cell
   // outline belongs to "设备电量与音频".
   battery: NotebookBatteryIcon,
-  offWorkCountdown: Timer,
-  history: History,
+  offWorkCountdown: HourglassGlyph,
+  history: BellGlyph,
 };

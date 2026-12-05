@@ -28,8 +28,13 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | **Isla abierta un 10 % más chica** | `settingsDefaults.ts` (`VIBE_FOCUS_SETTINGS`) |
 | **Avisos para todo público**: la isla captura las notificaciones de Chrome/Edge (WhatsApp Web, Gmail, Mercado Libre, Tienda Nube…), Outlook, Thunderbird, Teams, Telegram, Discord, Slack y Enlace Móvil (las del celular). La página **Avisos** las lista con el nombre de la app y un iconito de letra | `notification-capture/noticeApps.ts`, `vibeDefaults.ts`, `NotificationHistoryPanel.tsx` |
 | **Aviso lateral claro** (prueba): cada aviso nuevo sale por la derecha de la isla en una tarjeta blanca tipo iPhone, sin agrandar la isla. Es solo para leer (los clics pasan de largo); se apaga en Ajustes → Mensajes | `windows/island/SideNotice.tsx` |
+| **Punto de Claude**: naranja en reposo; **titila** mientras Claude piensa; **amarillo** cuando respondió y todavía no miraste la respuesta (vuelve a naranja al traer su ventana al frente o abrirla en la página de IA); rojo cuando te pide permiso. El naranja de reposo se cambia en Ajustes → Apariencia → color del punto | `useAgentIndicator.ts`, `IslandCollapsedBar.css` |
+| **Isla más llena**: vuelven las Tareas (con su temporizador en la isla cerrada) y viene instalado **Hora y clima** (el clima aparece al elegir tu ciudad en Ajustes → Plugins → Hora y clima) | `settingsDefaults.ts` (`VIBE_FILL_SETTINGS`), `initializeDefaults.ts` |
+| **Vigilante de ventas**: tus ventas y preguntas de Mercado Libre y tus pedidos de Tienda Nube llegan a la isla con su cuadradito y el número de venta del día | `tools/ventas/` |
+| **Botones de páginas centrados** y con íconos llenos de un solo color (estilo iPhone): la IA adelante en el color de su punto, la página abierta en blanco sobre una píldora suave y las demás atenuadas. Los botones de ventana quedan a la derecha | `features/appearance/pageGlyphs.tsx`, `IslandHeaderVibe.css` |
+| **Luz del vidrio solo con el mouse encima**: en el material Vidrio líquido, el brillo que sigue al cursor se apaga al sacar el mouse en vez de quedar fijo | `useGlassPointer.ts`, `IslandGlass.css` |
 
-Si ya habías abierto la isla antes, al primer arranque de esta versión se pasa sola a negro con curvas y a la disposición simple: reproductor clásico, sin Tareas, Archivos, Traducción ni historial del portapapeles, sin Antigravity y solo con el anillo de cuota de Claude Code. En una segunda tanda también achica la isla abierta, deja la canción solo al cambiar de tema, prende el aviso lateral, apaga QQ, WeChat y el correo, y prende la captura de notificaciones de las apps de arriba. Cada tanda pasa una sola vez; después respeta lo que elijas en Ajustes.
+Si ya habías abierto la isla antes, al primer arranque de esta versión se pasa sola a negro con curvas y a la disposición simple: reproductor clásico, sin Tareas, Archivos, Traducción ni historial del portapapeles, sin Antigravity y solo con el anillo de cuota de Claude Code. En una segunda tanda también achica la isla abierta, deja la canción solo al cambiar de tema, prende el aviso lateral, apaga QQ, WeChat y el correo, y prende la captura de notificaciones de las apps de arriba. En una tercera tanda vuelven las Tareas, se instala Hora y clima y el punto pasa a naranja (si habías elegido otro color, queda el tuyo). Cada tanda pasa una sola vez; después respeta lo que elijas en Ajustes.
 
 Lo que ya traía fly-island y se mantiene: control de música con carátula, progreso y letras sincronizadas; sesiones de Claude Code (y Codex, Cursor…) con estado, aprobación de permisos desde la isla y anillos de cuota; portapapeles; estante de archivos; traducción.
 
@@ -122,5 +127,33 @@ curl -s -X POST "http://127.0.0.1:47321/notify?app=Tests&title=CI" -H "X-Island-
 ```
 
 Sirve para cualquier cosa que corra **en esta PC**: scripts, `npm`/`pnpm`, n8n local, tareas programadas, hooks de git, hooks de Claude Code. Servicios en la nube (GitHub Actions, Vercel) no pueden llegar a `127.0.0.1`; para eso hace falta un túnel o un conector que consulte su API.
+
+## Ventas de Mercado Libre y Tienda Nube en vivo
+
+`tools\ventas\ventas.py` mira cada minuto y medio tus ventas del día y tus preguntas sin responder, y te avisa en la isla por el webhook local (hace falta tenerlo activado, ver arriba):
+
+- "Mercado Libre · ¡Vendiste! Lámpara Alto · $ 25.000 · 3.ª venta de hoy"
+- "Mercado Libre · Pregunta nueva: ¿Hacen envíos a Córdoba?"
+- "Tienda Nube · ¡Nueva venta! #1001 Lámpara Nube · $ 31.500 · 1.ª de hoy"
+
+La primera vez solo anota lo que ya había, para no llenarte la isla; desde ahí avisa lo nuevo. Usa solo Python, sin instalar nada.
+
+1. **Mercado Libre** usa el mismo permiso que ml-fotos (`%USERPROFILE%\.ml-fotos`). Si nunca lo autorizaste, corré una vez el `auth` de ml-fotos e iniciá sesión en Mercado Libre:
+
+   ```powershell
+   & "$env:USERPROFILE\.ml-fotos\venv\Scripts\python.exe" "$env:USERPROFILE\.claude\skills\publicar-ml\mcp\ml_fotos.py" auth
+   ```
+
+   El permiso se renueva solo y lo comparten los dos.
+2. **Tienda Nube** necesita el número de tu tienda y un token de una app tuya de Tienda Nube (Partners). Cargalos en `%LOCALAPPDATA%\VibeIsland\ventas.json` (`tiendanube.tienda_id`, `tiendanube.token`) y poné `"activo": true`. Mientras tanto, las ventas de Tienda Nube igual llegan como aviso si Gmail o la app del celular te las notifican (ver "Recibir WhatsApp…").
+3. Probalo y dejalo andando:
+
+   ```powershell
+   C:\dev\vibe-island\tools\ventas\ventas.cmd --prueba
+   C:\dev\vibe-island\tools\ventas\ventas.cmd --estado
+   C:\dev\vibe-island\tools\ventas\ventas.cmd
+   ```
+
+   Sin argumentos corre sin ventana. Para que arranque con Windows, poné un acceso directo a `ventas.cmd` en `shell:startup`. Lo que va pasando queda en `%LOCALAPPDATA%\VibeIsland\ventas.log`.
 
 Nota: el manifiesto del plugin solo admite textos `zh-CN` y `en`, y la isla usa `en` para el español; en este fork ese campo lleva el texto en español.

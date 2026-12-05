@@ -108,7 +108,7 @@ export function IslandApp() {
     ? `${media.mediaState.title}
 ${media.mediaState.artist}` : null);
   const cover = (settings.collapsedShowCover || songPeek) && songPlaying ? media.mediaState.thumbnail : null;
-  const { agentVisualState, agentStatusLabel } = useAgentIndicator(agentStatus, settings, activeAgentSessionCount, agentSessions, t);
+  const { agentVisualState, agentStatusLabel } = useAgentIndicator(agentStatus, settings, activeAgentSessionCount, agentSessions, t, unseenAgentSessions.keys);
 
   const { messageSource, setMessageSource, openMessages } = useMessageView(qqMail.closeReader, openIslandPage);
 

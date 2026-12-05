@@ -118,17 +118,21 @@ if (!runChecks) {
     const pill = document.querySelector<HTMLElement>(".island__collapsed");
     check(Boolean(pill), "collapsed island pill renders on first launch");
     const pillText = pill?.textContent ?? "";
-    // Vibe Island fork: to-dos start off, so the welcome to-do stays out of the pill.
-    check(!pillText.includes(t.island.pendingTodos(1)), `collapsed pill shows no to-do summary (${pillText.trim()})`);
+    // Vibe Island fork: to-dos are back on (VIBE_FILL_SETTINGS), so the welcome to-do shows in the pill.
+    check(pillText.includes(t.island.pendingTodos(1)), `collapsed pill shows welcome todo summary (${pillText.trim()})`);
     await act(async () => { pill?.click(); });
     await wait(200);
     const expanded = document.querySelector<HTMLElement>(".island__expanded");
     check(Boolean(expanded), "clicking collapsed pill expands the island");
-    // Vibe Island fork: the island opens on the AI agents page; to-dos, the shelf and translation
-    // wait in Settings, so only music (and the pages with content) get a dot.
+    // Vibe Island fork: the island opens on the AI agents page; the shelf and translation wait in
+    // Settings, so to-dos, music (and the pages with content) get a dot.
     check(expanded?.classList.contains("island--agents") || document.querySelector(".island--agents"), "first expand opens the AI agents page");
-    const dots = [".dot-button--todo", ".dot-button--shelf", ".dot-button--translation", ".dot-button--clipboard"].filter((selector) => document.querySelector(selector));
-    check(dots.length === 0 && document.querySelector(".dot-button--music"), `the simpler island shows no to-do, shelf, translation or clipboard page (${dots.join()})`);
+    const dots = [".dot-button--shelf", ".dot-button--translation", ".dot-button--clipboard"].filter((selector) => document.querySelector(selector));
+    check(dots.length === 0 && document.querySelector(".dot-button--music"), `the simpler island shows no shelf, translation or clipboard page (${dots.join()})`);
+    await act(async () => { document.querySelector<HTMLButtonElement>(".dot-button--todo")?.click(); });
+    await wait(200);
+    const expandedText = document.querySelector<HTMLElement>(".island__expanded")?.textContent ?? "";
+    check(expandedText.includes(t.todo.welcome), "todo view shows the welcome todo");
     document.documentElement.dataset.testResult = "passed";
   } catch (error) {
     results.push(`FAIL ${String(error)}`);

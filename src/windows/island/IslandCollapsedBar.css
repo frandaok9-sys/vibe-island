@@ -73,9 +73,25 @@
   box-shadow: 0 0 14px var(--island-pulse-glow-color);
 }
 
+/* Vibe Island fork: Claude's orange, blinking while it thinks; yellow once it has replied and the
+   reply waits to be read (useAgentIndicator); red when it needs you; a failed turn in danger red. */
 .island__pulse--agent-running {
-  background: var(--color-agent-running);
-  box-shadow: 0 0 14px rgba(61, 139, 255, 0.72);
+  background: var(--color-agent-claude);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--color-agent-claude) 72%, transparent);
+  animation: island-pulse-think 1.2s ease-in-out infinite;
+}
+
+.island__pulse--agent-replied {
+  background: var(--color-light-your-turn);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--color-light-your-turn) 72%, transparent);
+}
+
+@keyframes island-pulse-think {
+  50% { opacity: 0.28; box-shadow: 0 0 4px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island__pulse--agent-running { animation: none; }
 }
 
 .island__pulse--agent-waiting {
@@ -84,8 +100,8 @@
 }
 
 .island__pulse--agent-attention {
-  background: var(--color-warning);
-  box-shadow: 0 0 14px rgba(255, 209, 102, 0.72);
+  background: var(--color-danger);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--color-danger) 72%, transparent);
 }
 
 .island__brand {

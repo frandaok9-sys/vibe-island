@@ -11,11 +11,17 @@
 }
 
 .island__agent-status-icon--running {
-  color: var(--color-agent-running);
+  color: var(--color-agent-claude);
 }
 
 .island__agent-status-icon--attention {
-  color: var(--color-warning);
+  color: var(--color-danger);
+}
+
+/* Vibe Island fork: a reply waiting to be read. */
+.island__agent-status-icon--replied,
+.island__title .island__agent-status-icon--replied {
+  color: var(--color-light-your-turn);
 }
 
 .island__title .island__agent-status-icon--idle {
@@ -23,7 +29,7 @@
 }
 
 .island__title .island__agent-status-icon--running {
-  color: var(--color-agent-running);
+  color: var(--color-agent-claude);
 }
 
 .island__agent-status-icon--waiting,
@@ -32,7 +38,7 @@
 }
 
 .island__title .island__agent-status-icon--attention {
-  color: var(--color-warning);
+  color: var(--color-danger);
 }
 
 .island__header {
@@ -396,11 +402,15 @@
 }
 
 .island__agent-button.dot-button--icon-label:has(.island__agent-status-icon--running) {
-  --page-icon-color: var(--color-agent-running);
+  --page-icon-color: var(--color-agent-claude);
 }
 
 .island__agent-button.dot-button--icon-label:has(.island__agent-status-icon--attention) {
-  --page-icon-color: var(--color-warning);
+  --page-icon-color: var(--color-danger);
+}
+
+.island__agent-button.dot-button--icon-label:has(.island__agent-status-icon--replied) {
+  --page-icon-color: var(--color-light-your-turn);
 }
 
 .island__agent-button:focus-visible {

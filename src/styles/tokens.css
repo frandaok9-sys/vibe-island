@@ -113,6 +113,8 @@
   --color-agent-idle: #35e985;
   --color-agent-running: #3d8bff;
   --color-agent-waiting: #ff9f43;
+  /* Vibe Island fork: Claude's orange, for the island's light while Claude works. */
+  --color-agent-claude: #d97757;
   /* A session's light (agent-status/sessionLight.ts); the session ring draws the same colours. */
   --color-light-needs: #ff453a;
   --color-light-your-turn: #ffd60a;
@@ -183,6 +185,7 @@
   --color-agent-idle: #1fa85b;
   --color-agent-running: #2f78ea;
   --color-agent-waiting: #e07d18;
+  --color-agent-claude: #c4613e;
   --color-light-needs: #f0362b;
   --color-light-your-turn: #e5b400;
   --color-light-working: #22a447;

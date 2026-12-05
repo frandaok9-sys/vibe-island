@@ -4,7 +4,8 @@ import { PageButtonContent } from "../../features/appearance/PageButtonContent";
 import { PAGE_ICONS } from "../../features/appearance/pageIcons";
 import { usePageButtonLabels } from "../../features/appearance/usePageButtonLabels";
 import type { PageButtonStyle, PageDot } from "../../features/appearance/types";
-import { Bell, Bot, CircleDot, CircleMinus, RotateCcw, Settings } from "lucide-react";
+import { CircleDot, CircleMinus, RotateCcw, Settings } from "lucide-react";
+import { AgentGlyph, BubbleGlyph } from "../../features/appearance/pageGlyphs";
 import type { AgentVisualState } from "../../features/agent-status/status";
 import { useCommunityInvite } from "../../features/updater/useCommunityInvite";
 import { useUpdatePending } from "../../features/updater/useUpdatePending";
@@ -15,6 +16,7 @@ import { useWindowDragGesture } from "./useWindowDragGesture";
 import { isPageEnabled, type IslandFeatures } from "./features";
 import type { IslandPage } from "./types";
 import "./IslandHeader.css";
+import "./IslandHeaderVibe.css";
 import "./IslandUpdateDot.css";
 import "./IslandWindowButtons.css";
 
@@ -89,7 +91,7 @@ function IslandHeaderAgent({ style, enabled, active, state, statusLabel, onOpen 
       {capsule
         ? <span className={`island__agent-capsule ${iconClass}`} aria-hidden="true" />
         : <PageButtonContent
-            icon={<Bot className={iconClass} size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" />}
+            icon={<AgentGlyph className={iconClass} size={16} aria-hidden="true" />}
             label={labeled ? t.island.agentPage : undefined}
           />}
     </button>
@@ -282,7 +284,7 @@ export function IslandHeader({
             }}
           >
             {showIcons && <PageButtonContent
-              icon={<Bell size={16} strokeWidth={1.5} absoluteStrokeWidth aria-hidden="true" />}
+              icon={<BubbleGlyph size={16} aria-hidden="true" />}
               label={labeled ? t.messages.title : undefined}
             />}
             {(qqNotificationCount > 0 || wechatPending || telegramPending || officePending) && <span className="island-message-button__dot" aria-hidden="true" />}

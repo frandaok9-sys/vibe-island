@@ -2,7 +2,8 @@ import type { Translations } from "../../i18n";
 import type { AgentHooksState, AgentProvider, HookAgentProvider, AgentStatusSnapshot, AgentTaskPhase, AgentTaskStatus } from "./api";
 import type { SessionFilter } from "./sessionList";
 
-export type AgentVisualState = "idle" | "running" | "waiting" | "attention";
+/** Vibe Island fork: "replied" is a finished turn the user has not looked at yet (useAgentIndicator). */
+export type AgentVisualState = "idle" | "running" | "waiting" | "attention" | "replied";
 export type AgentHooksInstallState = "idle" | "installing" | "installed" | "error";
 
 export const DEFAULT_AGENT_TASK_STATUS: AgentTaskStatus = {
