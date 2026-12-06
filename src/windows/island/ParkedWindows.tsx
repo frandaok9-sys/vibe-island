@@ -27,8 +27,10 @@ export function ParkedWindows({ animate }: { animate: boolean }) {
   const t = useTranslation();
   const [windows, setWindows] = useState<ParkedWindow[]>([]);
   useEventListen(() => {
-    void getParkedWindows().then(setWindows).catch(logError);
-    return listenParkedWindows(setWindows);
+    // Anything but a list (an older backend, a page with mocked commands) means none put away.
+    const show = (list: ParkedWindow[] | null | undefined) => setWindows(Array.isArray(list) ? list : []);
+    void getParkedWindows().then(show).catch(logError);
+    return listenParkedWindows(show);
   }, "parked-windows");
 
   return (
