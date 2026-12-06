@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pause, Play, RefreshCcw, Settings2, SkipBack, SkipForward } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import type { MediaState } from "./api";
@@ -23,6 +24,8 @@ type MusicPlayerFooterProps = {
   vinyl: boolean;
   onTogglePageStyle?: () => void;
   onOpenSettings?: () => void;
+  /** Items added at the foot of the play-mode menu (Spotify's devices). */
+  menuItems?: (close: () => void) => ReactNode;
 };
 
 /**
@@ -43,6 +46,7 @@ export function MusicPlayerFooter({
   vinyl,
   onTogglePageStyle,
   onOpenSettings,
+  menuItems,
 }: MusicPlayerFooterProps) {
   const t = useTranslation();
   const isPlaying = mediaState.playbackStatus === "playing";
@@ -57,7 +61,7 @@ export function MusicPlayerFooter({
       <div className="music-player__controls">
         <div className="music-transport">
           <div className="music-transport__start">
-            {canChangeMode || onTogglePageStyle ? (
+            {canChangeMode || onTogglePageStyle || menuItems ? (
               <MusicPlayModeMenu
                 mediaState={mediaState}
                 onSetMode={onSetPlayMode}
@@ -65,6 +69,7 @@ export function MusicPlayerFooter({
                 vinyl={vinyl}
                 onTogglePageStyle={onTogglePageStyle}
                 onOpenSettings={onOpenSettings}
+                extraItems={menuItems}
               />
             ) : onOpenSettings && (
               <button className="music-control-button music-control-button--side" type="button" aria-label={t.music.musicSettings} onClick={onOpenSettings}>

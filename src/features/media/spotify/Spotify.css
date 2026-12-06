@@ -1,0 +1,65 @@
+/* Vibe Island fork: Spotify's heart on the music page and its devices in the play-mode menu. */
+
+/* Off, the heart is as quiet as the page's other icons; in Liked Songs it takes the cover's accent. */
+.spotify-like-button {
+  transition: color 140ms ease, transform 140ms ease;
+}
+
+.spotify-like-button:hover {
+  color: var(--text-1);
+}
+
+.spotify-like-button--on,
+.spotify-like-button--on:hover {
+  color: var(--music-accent, var(--text-1));
+}
+
+.spotify-like-button:active {
+  transform: scale(0.88);
+}
+
+.spotify-like-button[aria-busy="true"] {
+  cursor: progress;
+}
+
+.spotify-like-button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.spotify-devices__label {
+  padding: 4px 10px 2px;
+  color: var(--text-3);
+  font-size: calc(11px * var(--island-font-scale, 1));
+  letter-spacing: 0.02em;
+}
+
+.spotify-devices__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spotify-devices__note {
+  max-width: 220px;
+  margin: 0;
+  padding: 4px 10px 6px;
+  color: var(--text-3);
+  font-size: calc(12px * var(--island-font-scale, 1));
+  line-height: 1.35;
+}
+
+.spotify-devices__note--error {
+  color: var(--color-error-text-strong, var(--text-2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotify-like-button {
+    transition: none;
+  }
+
+  .spotify-like-button:active {
+    transform: none;
+  }
+}

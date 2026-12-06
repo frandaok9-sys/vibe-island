@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentType, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from "react";
 import { Check, Disc3, LayoutPanelTop, Repeat, Repeat1, Settings2, Shuffle } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import type { MediaState } from "./api";
@@ -30,6 +30,8 @@ type MusicPlayModeMenuProps = {
   /** Switches the page between vinyl and classic (user, 2026-12-03: a button of its own looked out of place). */
   onTogglePageStyle?: () => void;
   onOpenSettings?: () => void;
+  /** More items at the menu's foot (Spotify's devices); `close` shuts the menu after a choice. */
+  extraItems?: (close: () => void) => ReactNode;
 };
 
 /**
@@ -37,7 +39,7 @@ type MusicPlayModeMenuProps = {
  * opens a small menu above it with the four modes (the current one ticked) and, under a line, the
  * music settings — which keeps the page's top right free of buttons.
  */
-export function MusicPlayModeMenu({ mediaState, onSetMode, showModes = true, vinyl = false, onTogglePageStyle, onOpenSettings }: MusicPlayModeMenuProps) {
+export function MusicPlayModeMenu({ mediaState, onSetMode, showModes = true, vinyl = false, onTogglePageStyle, onOpenSettings, extraItems }: MusicPlayModeMenuProps) {
   const t = useTranslation();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -141,6 +143,7 @@ export function MusicPlayModeMenu({ mediaState, onSetMode, showModes = true, vin
             <Settings2 size={16} strokeWidth={2} />
             <span>{t.music.musicSettings}</span>
           </button>
+          {extraItems?.(() => close(true))}
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { ko as spotify } from "../sections/spotify.ts";
 import { ko as screenshotScroll } from "../sections/screenshotScroll.ts";
 import type { Translations } from "../types";
 
@@ -740,6 +741,7 @@ const ko: Translations = {
     playModeMenu: "재생 모드 및 설정",
     musicSettings: "음악 설정",
   },
+  spotify,
   todo: {
     empty: "지금까지 가벼운 하루",
     welcome: "안녕하세요, 여기에 글 좀 적어주세요",

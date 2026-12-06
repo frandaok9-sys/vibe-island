@@ -37,6 +37,7 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | **Jarvis**, asistente de voz: decís "Jarvis", le pedís algo, mira la ventana que tenés al frente si hace falta y le pregunta a tu Claude; te contesta en voz y en la isla | `tools/jarvis/` |
 | **La isla responde a Jarvis**: mientras escucha, piensa o habla, el borde de abajo se ilumina en celeste y respira, bien sutil; se apaga solo al terminar (o a los 4 minutos si Jarvis se colgó) | `features/voice/voicePhase.ts`, `useVoiceGlow.ts`, `IslandVoiceGlow.css`, `tools/jarvis/` |
 | **Luz del vidrio solo con el mouse encima**: en el material Vidrio líquido, el brillo que sigue al cursor se apaga al sacar el mouse en vez de quedar fijo | `useGlassPointer.ts`, `IslandGlass.css` |
+| **Spotify conectado** (opcional): con tu propia app de desarrollador de Spotify, la página de música muestra un **corazón** para guardar la canción en *Tus me gusta*, y el menú del modo de reproducción lista tus **dispositivos** (Spotify Connect) para pasar la música a otro. Play, pausa, saltar y volumen siguen yendo por los controles de Windows | `src-tauri/src/spotify/`, `src/features/media/spotify/` |
 
 **Lo que sigue llamándose fly-island por dentro, a propósito**: el identificador `com.flyisland.app` (ahí viven tus ajustes y la sesión del WebView; cambiarlo sería empezar de cero), el ejecutable `fly-island.exe` (`mainBinaryName`; por eso aparece así en *Detalles* del Administrador de tareas), las claves `fly-island-*`, los hooks y la regla que se instalan en Claude Code, la etiqueta `app: "fly-island"` de las copias de seguridad (si no, tus copias viejas no se podrían importar), el valor `Fly Island` del inicio con Windows y las notas de `docs/releases/`. Nada de eso se ve en el uso normal.
 
@@ -162,9 +163,22 @@ La primera vez solo anota lo que ya había, para no llenarte la isla; desde ahí
 
    Sin argumentos corre sin ventana. Para que arranque con Windows, poné un acceso directo a `ventas.cmd` en `shell:startup`. Lo que va pasando queda en `%LOCALAPPDATA%\VibeIsland\ventas.log`.
 
+## Spotify: corazón y dispositivos
+
+Play, pausa, saltar, adelantar y volumen ya andan con Spotify (y con YouTube Music, Apple Music o cualquier reproductor) por los controles multimedia de Windows. La conexión con la API de Spotify suma lo que esos controles no tienen: el **corazón** (guardar o quitar la canción de *Tus me gusta*) y elegir en qué **dispositivo** suena. YouTube Music no tiene API oficial y la de Apple Music pide el programa de desarrolladores pago, así que esas dos siguen con los controles de Windows.
+
+Necesita **Spotify Premium** y una app de desarrollador propia (gratis, se hace una sola vez):
+
+1. Entrá a [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) con tu cuenta y tocá **Create app**.
+2. Nombre y descripción, los que quieras. En **Redirect URIs** poné exactamente `http://127.0.0.1:47325/callback` (con `127.0.0.1`, no `localhost`) y tocá **Add**. En "Which API/SDKs are you planning to use?" marcá **Web API**. Aceptá los términos y guardá.
+3. En la app, **Settings** → copiá el **Client ID** (32 caracteres). El *Client secret* no hace falta.
+4. En la isla: **Ajustes → Música → Spotify**, pegá el Client ID y tocá **Conectar**. Se abre el navegador; aceptá y volvé.
+
+El Client ID y la sesión se guardan en el Administrador de credenciales de Windows (`com.flyisland.app.spotify`), no en archivos. La isla no le pregunta a Spotify cada tanto: consulta solo cuando cambia la canción con la página de música abierta, y los dispositivos cuando abrís el menú. En modo desarrollo la app sirve para tu cuenta y hasta 5 más que agregues en **User Management**.
+
 ## Jarvis, el asistente de voz
 
-Decís **"Jarvis"**, suena el aviso de Windows y le pedís algo: "¿qué significa este error?", "resumí esta página", "¿qué ves en la pantalla?". Mira lo que tenés abierto solo si hace falta, se lo pregunta a **tu** Claude y te contesta en voz alta (y en la isla, si está el webhook). Es un solo programa chico (unos 40 MB de RAM mientras espera, casi nada de procesador); Claude corre solo cuando le pedís algo.
+Decís **"Jarvis"**, suena el aviso de Windows y le pedís algo: "¿qué significa este error?", "resumí esta página", "¿qué ves en la pantalla?". Mira lo que tenés abierto solo si hace falta, se lo pregunta a **tu** Claude y te contesta en voz alta (y en la isla, si está el webhook). Mientras espera es un programa chico: unos 50 MB de RAM y casi nada de procesador. Claude corre solo cuando le pedís algo. La voz Piper suma unos 160 MB mientras está cargada. Se carga al oír "Jarvis" y se suelta a los 5 minutos sin hablar.
 
 Cómo está armado, de punta a punta:
 
@@ -174,7 +188,7 @@ Cómo está armado, de punta a punta:
 | **Tu pedido** | Dictado de Windows, recién después de "Jarvis". Sin dictado andan los comandos fijos: "Jarvis, analizá esto", "qué ves", "explicame esto", "resumí esto", "seguí", "llevalo al chat", "callate" | Solo el dictado |
 | **Ojos**, solo si hace falta | Siempre el título de la ventana al frente (pocas palabras). El texto de esa ventana con el OCR de Windows cuando pedís analizar, explicar o resumir. Una captura chica (1280 px) solo si preguntás por la pantalla o una imagen | No |
 | **Cerebro** | Tu Claude por Claude Code (la que trae la app, misma cuenta y plan, sin API aparte). Haiku por defecto; "a fondo" o "pensalo bien" usa Sonnet. Sistema corto, sin MCP ni skills, solo la herramienta Read: así gasta pocos tokens | Sí |
-| **Respuesta** | Voz de Windows (Sabina) y un aviso "Jarvis" en la isla | No |
+| **Respuesta** | Una voz Piper (neuronal, ver abajo) o la de Windows (Sabina), y un aviso "Jarvis" en la isla | No |
 | **La isla** | Mientras Jarvis escucha, piensa o habla, el borde de abajo de la isla se ilumina en celeste y respira (lento al escuchar, más rápido y tenue al pensar, suave al hablar); se apaga al terminar | No |
 
 "Seguí" continúa la charla de Jarvis (corre en su propia carpeta, nunca toca la sesión en la que estás programando). "Llevalo al chat" o "…en el chat" pega el pedido, el texto de la ventana y la captura en la ventana de la app de Claude que tengas abierta, para seguir ahí con todo; no aprieta Enter salvo que pongas `"chat_enviar": true`.
@@ -205,6 +219,14 @@ Primera vez:
    `--salir` lo apaga. Para que arranque con Windows, poné un acceso directo a `tools\jarvis\bin\jarvis.exe` en `shell:startup` (directo al .exe: no abre ninguna ventana).
 
 Se configura en `%LOCALAPPDATA%\VibeIsland\jarvis.json` (se crea solo): `palabras`, `confianza_minima`, `modelo` y `modelo_a_fondo`, `voz`, `velocidad_voz`, `hablar`, `max_texto_pantalla`, `chat_enviar` y `claude` (la ruta a claude.exe, si no la encuentra sola). Cada pedido y los tokens que usó quedan en `%LOCALAPPDATA%\VibeIsland\jarvis\jarvis.log`.
+
+**Voces.** Además de las de Windows hay tres voces Piper, neuronales y sin internet, del repo [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices). `es_ES-davefx-medium` es la "estilo Jarvis": un hombre calmo y formal, un poco más lento (no imita a ningún actor). `es_MX-ald-medium` es un hombre mexicano y `es_AR-daniela-high` una mujer argentina. `voces.cmd` baja el motor ([piper-tts](https://github.com/OHF-Voice/piper1-gpl) en su propio Python) y las voces a `tools\jarvis\voces\`, unos 400 MB que no se suben al repo. Se elige con `"voz": "piper:es_ES-davefx-medium"`; `velocidad_voz` va de -10 a 10, y en negativo es más lenta. Si Piper falla, esa frase la dice la voz de Windows.
+
+```powershell
+C:\dev\vibe-island\tools\jarvis\voces.cmd
+C:\dev\vibe-island\tools\jarvis\jarvis.cmd --voces
+C:\dev\vibe-island\tools\jarvis\jarvis.cmd --decir --voz piper:es_AR-daniela-high Hola, soy Jarvis.
+```
 
 Se compila con el C# que ya trae Windows (`tools\jarvis\build.cmd`; `jarvis.cmd` lo hace solo la primera vez). Después de actualizar el fork, corré `build.cmd` de nuevo.
 

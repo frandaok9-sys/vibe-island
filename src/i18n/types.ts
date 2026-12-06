@@ -10,6 +10,7 @@ import type { AgentText } from "./sections/agent";
 import type { NotebookText } from "./sections/notebook";
 import type { ArchiveText } from "./sections/archive";
 import type { MusicText } from "./sections/music";
+import type { SpotifyText } from "./sections/spotify";
 import type { TodoText } from "./sections/todo";
 import type { ClipboardText } from "./sections/clipboard";
 import type { FileShelfText } from "./sections/fileShelf";
@@ -45,6 +46,8 @@ export type Translations = {
   archive: ArchiveText;
 
   music: MusicText;
+  /** Vibe Island fork: the Spotify connection (heart, devices, Settings → Music). */
+  spotify: SpotifyText;
 
   todo: TodoText;
 

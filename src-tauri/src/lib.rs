@@ -23,6 +23,7 @@ mod qq_notifications;
 mod notification_capture;
 mod telegram_notifications;
 mod settings_window;
+mod spotify;
 mod system;
 mod translation;
 mod tray;
@@ -187,6 +188,7 @@ pub fn run() {
             ; screenshot
             ; holidays
             ; notification_capture
+            ; spotify
         ))
         .build(context)
         .map(|app| {

@@ -21,6 +21,10 @@ import { MediaNotice, MediaNoticeButton, useMediaNotice } from "./MediaNotice";
 import { useVolumeWheel } from "./useVolumeWheel";
 import { useSpacePlayPause } from "./useSpacePlayPause";
 import type { PlayMode } from "./playMode";
+import { useSpotifyTrack } from "./spotify/useSpotify";
+import { SpotifyLikeButton } from "./spotify/SpotifyLikeButton";
+import { SpotifyDeviceItems } from "./spotify/SpotifyDeviceItems";
+import { spotifyErrorText } from "./spotify/errorText";
 
 const NO_LYRICS = { lyricsFolder: "", lyricsOnline: false, lyricsOffsetMs: 0 };
 const VOLUME_REVEAL_MS = 1000;
@@ -115,6 +119,11 @@ export function MusicPlayerPanel({
   const chineseHint = suggestsChineseSources(mediaState, lyricsSettings, notFound);
   const [songOffsetMs, setSongOffsetMs] = useSongOffset(lyrics ? songOffsetKey(mediaState) : null);
   const tint = useArtworkTint(mediaState.thumbnail);
+  // Vibe Island fork: with Spotify connected, its heart and its devices (spotify/).
+  const spotify = useSpotifyTrack(mediaState, isOpen);
+  const likeButton = spotify.track && (
+    <SpotifyLikeButton liked={spotify.track.liked} busy={spotify.saving} onToggle={spotify.toggleLike} />
+  );
   const source = mediaState.sessions.find((session) => session.id === mediaState.activeSessionId)?.label ?? mediaState.sourceApp;
   const artist = mediaState.artist || t.music.unknownArtist;
 
@@ -132,6 +141,7 @@ export function MusicPlayerPanel({
   const aside = (
     <>
       {noticeButton}
+      {likeButton}
       <MusicEqualizer playing={isPlaying && isOpen} />
     </>
   );
@@ -167,13 +177,14 @@ export function MusicPlayerPanel({
       vinyl={vinyl}
       onTogglePageStyle={onTogglePageStyle}
       onOpenSettings={onOpenSettings}
+      menuItems={spotify.onSpotify ? (close) => <SpotifyDeviceItems onDone={close} /> : undefined}
     />
   );
 
   return (
     <section ref={panelRef} className={className} style={style} aria-label={t.music.playerLabel}>
       {vinyl ? (
-        <VinylPlayer mediaState={mediaState} lyrics={lyricsView("list")} aside={noticeButton || undefined} detail={detail} />
+        <VinylPlayer mediaState={mediaState} lyrics={lyricsView("list")} aside={noticeButton || likeButton ? <>{noticeButton}{likeButton}</> : undefined} detail={detail} />
       ) : hasTrack ? (
         <header className="music-player__head">
           <div className="music-player__cover" aria-hidden="true">
@@ -198,6 +209,7 @@ export function MusicPlayerPanel({
       {!vinyl && lyrics && <div className="music-player__lyrics">{lyricsView("centered")}</div>}
 
       {commandError && <p className="music-player__error" role="alert">{t.music.controlFailed}</p>}
+      {!commandError && spotify.failed && <p className="music-player__error" role="alert">{spotifyErrorText(t.spotify, spotify.failed)}</p>}
 
       {hasTrack && footer}
     </section>

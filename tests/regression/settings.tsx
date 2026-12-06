@@ -119,8 +119,8 @@ if (!automated) {
       // Appearance 16 -> 19: the page text colour row and the whole-look presets (empty state + name row); 24 -> 28: idle text, pending display, auto min/max.
       // General: v3.2.6 adds game mode's "still show notifications"; appearance +3 open and collapsed corners; clipboard +1 storage folder.
       // Todos has two icon rows: the built-in choices and the custom SVG. About 8 -> 9: GitHub acceleration (PR #178).
-      // Appearance 29 -> 30: Vibe Island turns the curves on by default, so their size row shows.
-      const maxRows = category === "agents" ? 16 : category === "general" ? 20 : category === "appearance" ? 30 : category === "clipboard" ? 12 : category === "todos" ? 11 : category === "music" ? 13 : category === "about" ? 9 : 8;
+      // Appearance 29 -> 30: Vibe Island turns the curves on by default, so their size row shows. Music 13 -> 15: its Spotify connection (Client ID and account).
+      const maxRows = category === "agents" ? 16 : category === "general" ? 20 : category === "appearance" ? 30 : category === "clipboard" ? 12 : category === "todos" ? 11 : category === "music" ? 15 : category === "about" ? 9 : 8;
       if (category === "clipboard") check([...panel.querySelectorAll("label")].some((label) =>
         label.textContent === "悬停时预览完整内容" && label.control?.matches('[role="switch"]:not(:checked)')),
       "Clipboard hover preview defaults off in settings");
@@ -350,38 +350,16 @@ if (!automated) {
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
     check(recordButtonText() === "Ctrl+Shift+/", `The General page shows the recorded clipboard shortcut when opened again (${recordButtonText()})`);
 
-    // About: one group holds the community group (red dots lead to it until it is opened), the star
-    // and the tip; no update row, history or issue links (the changelog and the group took them over).
+    // About (Vibe Island fork): fly-island's community group, star and tip jar are not shown, so no
+    // red dot leads there; one link credits the project this is a modified version of.
     localStorage.removeItem("fly-island-community-invite-seen");
     await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: "fly-island-community-invite-seen" })); });
-    check(document.querySelector("[data-category='about'] .settings-sidebar__dot"), "Until the invite is seen, About carries a red dot");
+    check(!document.querySelector(".settings-sidebar__dot"), "No red dot leads to About: the fork has no community invite");
     await openPage("about");
-    check(!document.querySelector(".settings-sidebar__dot, .community-group__dot") && localStorage.getItem("fly-island-community-invite-seen") === "true",
-      "One click on About clears the red dots for good");
-    const linkCard = [...document.querySelectorAll<HTMLElement>(".settings-group__card")].find((card) => card.querySelector(".project-link"));
-    const linkTitles = [...(linkCard?.querySelectorAll<HTMLElement>(".project-link__copy strong") ?? [])].map((title) => title.textContent);
-    check(linkTitles.join() === "用户交流群,觉得小岛还不错？,打赏作者", `About lists the community group, the star and the tip in one group (${linkTitles.join()})`);
-    const authorLink = document.querySelector<HTMLAnchorElement>(".settings-sidebar a.settings-sidebar__item--link");
-    const sidebarItems = [...document.querySelectorAll<HTMLElement>(".settings-sidebar__item")].map((item) => item.textContent);
-    check(authorLink?.href === "https://flyliu.org/" && sidebarItems.slice(-2).join() === "关于,关于作者", "关于作者是侧栏里关于下面的一项，直接打开 flyliu.org");
-    const communityToggle = element<HTMLButtonElement>(".community-group .support-author__toggle");
-    check(communityToggle.textContent?.includes("遇到问题、想要新功能，都可以来群里问问、聊聊"), "The group row says questions go there");
-    await act(async () => { communityToggle.click(); });
-    check(communityToggle.getAttribute("aria-expanded") === "true"
-      && document.querySelector(".community-group__code img")?.getAttribute("src")?.startsWith("https://island.flyliu.org/community/wechat-group.jpg?t=") === true,
-      "Opening the group shows its code from the website, asked for afresh");
-    await act(async () => { communityToggle.click(); });
-    check(!document.querySelector(".community-group__code"), "Clicking the group again closes the code");
-    const supportToggle = element<HTMLButtonElement>(".support-author:not(.community-group) .support-author__toggle");
-    check(supportToggle.getAttribute("aria-expanded") === "false" && !document.querySelector(".support-author__code"), "Support the author starts closed");
-    await act(async () => { supportToggle.click(); });
-    const codes = [...document.querySelectorAll<HTMLElement>(".support-author__code")];
-    check(supportToggle.getAttribute("aria-expanded") === "true"
-      && codes.map((code) => code.querySelector("figcaption")?.textContent).join() === "微信,支付宝"
-      && codes.every((code) => code.querySelector("img")?.getAttribute("src")?.includes("/assets/donate/")),
-      "Clicking Support the author shows the WeChat and Alipay codes bundled with the app");
-    await act(async () => { supportToggle.click(); });
-    check(!document.querySelector(".support-author__code"), "Clicking it again closes the codes");
+    const links = [...document.querySelectorAll<HTMLElement>(".editor-panel .project-link")];
+    check(links.length === 1 && links[0].closest(".settings-group__card") && links[0].querySelector(".project-link__copy strong")?.textContent
+      && !document.querySelector(".community-group, .support-author, .settings-sidebar a.settings-sidebar__item--link"),
+      "About credits fly-island in one link, without its group, tip jar or author page");
     const aboutLink = (label: string) =>
       [...document.querySelectorAll<HTMLButtonElement>(".settings-link-button")].find((button) => button.textContent === label);
     await act(async () => { aboutLink("退出")!.click(); });

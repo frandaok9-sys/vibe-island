@@ -6,6 +6,7 @@ import { MusicSourcePrioritySection } from "../../features/media/MusicSourcePrio
 import { useTranslation } from "../../i18n";
 import { ModuleSwitchSection } from "./ModuleSwitchSection";
 import { MediaCompatibilitySection } from "../../features/media/MediaCompatibilitySection";
+import { SpotifySection } from "../../features/media/spotify/SpotifySection";
 import { SettingsChoice } from "../../components/settings/SettingsChoice";
 import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { SettingsRow } from "../../components/settings/SettingsRow";
@@ -85,6 +86,7 @@ export function MusicSettingsPage({
           void openStandaloneSettingsWindow("music").catch((error) => console.error("Failed to open lyric width settings", error));
         }} />}
       {settings.musicEnabled && <MediaCompatibilitySection />}
+      {settings.musicEnabled && <SpotifySection />}
       <PluginPageGroups page="music" renderNative={() => <AppleMusicLyricsSection settings={settings} onSettingsChange={onSettingsChange} />} />
     </>
   );

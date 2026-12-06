@@ -1,3 +1,4 @@
+import { ja as spotify } from "../sections/spotify.ts";
 import { ja as screenshotScroll } from "../sections/screenshotScroll.ts";
 import type { Translations } from "../types";
 
@@ -740,6 +741,7 @@ const ja: Translations = {
     playModeMenu: "再生モードと設定",
     musicSettings: "音楽の設定",
   },
+  spotify,
   todo: {
     empty: "これまでのところ軽い一日",
     welcome: "こんにちは、ここに何か書いてください",

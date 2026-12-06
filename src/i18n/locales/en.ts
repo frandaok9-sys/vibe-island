@@ -12,6 +12,7 @@ import * as agent from "../sections/agent.ts";
 import * as notebook from "../sections/notebook.ts";
 import * as archive from "../sections/archive.ts";
 import * as music from "../sections/music.ts";
+import * as spotify from "../sections/spotify.ts";
 import * as todo from "../sections/todo.ts";
 import * as clipboard from "../sections/clipboard.ts";
 import * as fileShelf from "../sections/fileShelf.ts";
@@ -42,6 +43,7 @@ const en: Translations = {
   archive: archive.en,
 
   music: music.en,
+  spotify: spotify.en,
 
   todo: todo.en,
 

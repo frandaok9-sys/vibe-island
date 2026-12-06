@@ -1,3 +1,4 @@
+import { es as spotify } from "../sections/spotify.ts";
 import { es as screenshotScroll } from "../sections/screenshotScroll.ts";
 import type { Translations } from "../types";
 
@@ -740,6 +741,7 @@ const es: Translations = {
     playModeMenu: "Modo de reproducción y ajustes",
     musicSettings: "Ajustes de música",
   },
+  spotify,
   todo: {
     empty: "Un día ligero hasta ahora",
     welcome: "Hola escribe algo aqui",
