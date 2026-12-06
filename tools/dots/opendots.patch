@@ -3939,10 +3939,10 @@ index db9fb2a..ca73fa8 100644
    return data as T;
 diff --git a/src/client/ask/AskApp.tsx b/src/client/ask/AskApp.tsx
 new file mode 100644
-index 0000000..076fd0c
+index 0000000..6a96038
 --- /dev/null
 +++ b/src/client/ask/AskApp.tsx
-@@ -0,0 +1,473 @@
+@@ -0,0 +1,472 @@
 +import { useEffect, useRef, useState, type CSSProperties } from 'react';
 +import { ArrowUp, ExternalLink, Plus, Square } from 'lucide-react';
 +import { authHeaders } from '../api';
@@ -3952,6 +3952,7 @@ index 0000000..076fd0c
 +import { FocusStrip } from './FocusStrip';
 +import { Palette } from './Palette';
 +import {
++  colourAt,
 +  followUps,
 +  handoff,
 +  paletteFor,
@@ -3980,12 +3981,6 @@ index 0000000..076fd0c
 +  dotId?: string;
 +}
 +const SAVED_DOT = 'opendots-ask-dot';
-+const ACCENT: Record<string, string> = {
-+  blue: '#7cb8ff',
-+  mint: '#7fe3c4',
-+  orange: '#ffb072',
-+  purple: '#b9a2ff',
-+};
 +
 +/**
 + * The quick-ask bar the island opens with its shortcut. The Dot that answers is
@@ -4240,7 +4235,11 @@ index 0000000..076fd0c
 +  return (
 +    <main
 +      className="ask"
-+      style={{ '--dot': ACCENT[character] } as CSSProperties}
++      style={
++        {
++          '--dot': colourAt(dots.findIndex((item) => item.id === dot)),
++        } as CSSProperties
++      }
 +    >
 +      <form
 +        className="ask-bar"
@@ -4332,7 +4331,7 @@ index 0000000..076fd0c
 +            role="tab"
 +            aria-selected={item.id === dot}
 +            className={item.id === dot ? 'active' : ''}
-+            style={{ '--dot': ACCENT[characterFor(item.id)] } as CSSProperties}
++            style={{ '--dot': colourAt(index) } as CSSProperties}
 +            title={`Alt+${index + 1}`}
 +            onClick={() => choose(item.id)}
 +          >
@@ -5175,11 +5174,30 @@ index 0000000..1fd7637
 +/* theme: end */
 diff --git a/src/client/ask/commands.ts b/src/client/ask/commands.ts
 new file mode 100644
-index 0000000..6a73836
+index 0000000..87782fe
 --- /dev/null
 +++ b/src/client/ask/commands.ts
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,184 @@
 +/** What the quick-ask bar offers besides a plain question: commands, Dots by name, ready prompts. */
++/**
++ * One colour per Dot, by its position in the workspace. Vibe Island's team
++ * strip uses the same list in the same order (features/focus/team.ts there).
++ */
++export const TEAM_COLOURS = [
++  '#7cb8ff',
++  '#7fe3c4',
++  '#ffb072',
++  '#b9a2ff',
++  '#ff8fb1',
++  '#ffd66b',
++  '#8fe388',
++  '#6fd6ff',
++];
++
++export function colourAt(index: number) {
++  return TEAM_COLOURS[Math.max(0, index) % TEAM_COLOURS.length];
++}
++
 +export interface PaletteItem {
 +  kind: 'command' | 'dot';
 +  /** The command name or the Dot id. */
@@ -7197,7 +7215,7 @@ index 76c3ccd..3e6fe4a 100644
    }
  }
 diff --git a/src/server/index.ts b/src/server/index.ts
-index f9b4f23..1e065ff 100644
+index f9b4f23..3a08522 100644
 --- a/src/server/index.ts
 +++ b/src/server/index.ts
 @@ -2,6 +2,7 @@ import { webSearchProvider } from './parallel.js';
@@ -7280,15 +7298,20 @@ index f9b4f23..1e065ff 100644
  });
  app.use('*', async (c, next) => {
    c.header('X-Content-Type-Options', 'nosniff');
-@@ -115,6 +167,7 @@ app.get('*', serveStatic({ path: './dist/client/index.html' }));
+@@ -115,6 +167,12 @@ app.get('*', serveStatic({ path: './dist/client/index.html' }));
  const server = serve({ fetch: app.fetch, hostname: host, port }, (info) => {
    console.log(`OpenDots template listening on http://${host}:${info.port}`);
    runner.start();
 +  focus.restore();
++  // The island's team strip: tell it who the Dots are, and keep telling it,
++  // since an island opened later starts with an empty task list.
++  const reportTeam = () => island.team(workspace.dots().map((dot) => dot.name));
++  reportTeam();
++  setInterval(reportTeam, 60_000).unref();
    void platform
      .start()
      .catch((error) =>
-@@ -125,7 +178,10 @@ const server = serve({ fetch: app.fetch, hostname: host, port }, (info) => {
+@@ -125,7 +183,10 @@ const server = serve({ fetch: app.fetch, hostname: host, port }, (info) => {
      );
  });
  const shutdown = createShutdown({
@@ -7302,10 +7325,10 @@ index f9b4f23..1e065ff 100644
      new Promise<void>((resolve, reject) =>
 diff --git a/src/server/island.ts b/src/server/island.ts
 new file mode 100644
-index 0000000..e1a7bd4
+index 0000000..f930135
 --- /dev/null
 +++ b/src/server/island.ts
-@@ -0,0 +1,136 @@
+@@ -0,0 +1,161 @@
 +import { readFileSync } from 'node:fs';
 +import { join } from 'node:path';
 +
@@ -7325,6 +7348,17 @@ index 0000000..e1a7bd4
 +}
 +/** Reserved task id: the island draws it as a countdown, not as an AI task. */
 +const FOCUS_TASK = 'dots-foco';
++/** Reserved task id: the island reads it as the list of Dots, one face each in its team strip. */
++const TEAM_TASK = 'dots-equipo';
++
++/** Dot names as the reserved task carries them: one line, `|` between names, in workspace order. */
++export function teamDetail(names: string[]) {
++  return names
++    .map((name) => name.replace(/[|\s]+/g, ' ').trim())
++    .filter(Boolean)
++    .join('|')
++    .slice(0, 400);
++}
 +
 +/**
 + * Bridge to Vibe Island (the Dynamic Island on the owner's Windows desktop).
@@ -7424,6 +7458,20 @@ index 0000000..e1a7bd4
 +      notify: false,
 +      url: task.url ?? this.appUrl,
 +      ...(task.detail ? { cwd: task.detail } : {}),
++    });
++  }
++  /**
++   * Who the Dots are, so the island can draw one face per Dot in its colour
++   * (the island gives colours by position, like the ask window does).
++   */
++  team(names: string[]) {
++    const detail = teamDetail(names);
++    if (!detail) return;
++    this.task({
++      id: TEAM_TASK,
++      title: 'Equipo de Dots',
++      status: 'completed',
++      detail,
 +    });
 +  }
 +  /** The focus countdown travels as a reserved task with its end time. */
@@ -7949,18 +7997,21 @@ index 0000000..0b1db45
 +}
 diff --git a/tests/ask-commands.test.ts b/tests/ask-commands.test.ts
 new file mode 100644
-index 0000000..e54384e
+index 0000000..d54edcc
 --- /dev/null
 +++ b/tests/ask-commands.test.ts
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,80 @@
 +import { describe, expect, it } from 'vitest';
 +import {
++  colourAt,
 +  followUps,
 +  handoff,
 +  paletteFor,
 +  simpleCommand,
 +  starters,
++  TEAM_COLOURS,
 +} from '../src/client/ask/commands';
++import { teamDetail } from '../src/server/island';
 +
 +const dots = [
 +  { id: 'a', name: 'Asistente' },
@@ -8013,6 +8064,21 @@ index 0000000..e54384e
 +    expect(text).toContain('Investigador');
 +    expect(text).toContain('"¿qué impresora?"');
 +    expect(text).toContain('La A1.');
++  });
++});
++
++describe('the team of Dots', () => {
++  it('gives each Dot its own colour by position and wraps around', () => {
++    expect(new Set(TEAM_COLOURS).size).toBe(TEAM_COLOURS.length);
++    expect(colourAt(0)).toBe(TEAM_COLOURS[0]);
++    expect(colourAt(-1)).toBe(TEAM_COLOURS[0]);
++    expect(colourAt(TEAM_COLOURS.length + 1)).toBe(TEAM_COLOURS[1]);
++  });
++
++  it('reports the names to the island on one line', () => {
++    expect(teamDetail(['Asistente', ' Coach  de foco ', 'A|B', ''])).toBe(
++      'Asistente|Coach de foco|A B',
++    );
 +  });
 +});
 diff --git a/tests/ask-stream.test.ts b/tests/ask-stream.test.ts

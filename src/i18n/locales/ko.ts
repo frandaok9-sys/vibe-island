@@ -382,6 +382,8 @@ const ko: Translations = {
       open: "에이전트 세션 표시",
       empty: "지난 2시간 동안 상담사 세션이 없습니다.",
       emptyHint: "Claude Code, Codex 또는 DeepSeek Harness의 대화가 여기에 표시됩니다.",
+      team: "팀",
+      teamMember: (name, state) => `${name}: ${{ idle: "대기 중", working: "작업 중", waiting: "확인 필요", done: "완료" }[state]}`,
       focus: (title) => `"${title}"를 실행하는 창으로 전환합니다.`,
       notFound: "일치하는 창을 찾을 수 없습니다.",
       notFoundEnded: "일치하는 창이 없습니다. 세션이 종료되었을 수 있습니다.",

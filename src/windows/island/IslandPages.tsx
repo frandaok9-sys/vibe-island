@@ -16,6 +16,7 @@ import type { BatteryHistory } from "../../features/battery/history";
 import type { BatterySnapshot } from "../../features/battery/snapshot";
 import { BatteryPanel } from "../../features/battery/BatteryPanel";
 import { AgentSessionsPanel } from "../../features/agent-status/AgentSessionsPanel";
+import { useTeam } from "../../features/focus/TeamStrip";
 import type { AgentSessionSummary } from "../../features/agent-status/api";
 import type { UnseenSessions } from "../../features/agent-status/useUnseenSessions";
 import type { AgentUsages } from "../../features/agent-status/usage";
@@ -127,6 +128,7 @@ export function IslandPages({
     deleteClipboardHistoryItem,
     deleteClipboardHistoryItems,
   } = clipboard;
+  const team = useTeam(agentSessions, unseenAgentSessions.keys);
   return (
     <Suspense fallback={null}>
       {page === "history" && <NotificationHistoryPanel />}
@@ -181,7 +183,7 @@ export function IslandPages({
           onDeleteItems={deleteClipboardHistoryItems}
         />
       )}
-      {page === "agents" && <AgentSessionsPanel isOpen={mode === "expanded"} sessions={agentSessions} view={settings.agentSessionView} sort={settings.agentSessionSort} group={settings.agentSessionGroup} archiveMotion={settings.agentArchiveMotion} cardEffects={settings.agentCardEffects} hostDisplay={settings.agentHostDisplay} showElapsed={settings.agentShowElapsed} showModel={settings.agentShowModel} showActivity={settings.agentShowActivity} unseen={unseenAgentSessions} removal={agentRemoval} reveal={alertedSession} showUsage={settings.agentShowUsage} usages={agentUsages} approvals={agentApprovals} maxVisibleRows={settings.agentVisibleRows} onListHeightChange={onAgentListHeight} />}
+      {page === "agents" && <AgentSessionsPanel isOpen={mode === "expanded"} sessions={agentSessions} view={settings.agentSessionView} sort={settings.agentSessionSort} group={settings.agentSessionGroup} archiveMotion={settings.agentArchiveMotion} cardEffects={settings.agentCardEffects} hostDisplay={settings.agentHostDisplay} showElapsed={settings.agentShowElapsed} showModel={settings.agentShowModel} showActivity={settings.agentShowActivity} unseen={unseenAgentSessions} removal={agentRemoval} reveal={alertedSession} showUsage={settings.agentShowUsage} usages={agentUsages} approvals={agentApprovals} team={team} maxVisibleRows={settings.agentVisibleRows} onListHeightChange={onAgentListHeight} />}
       {page === "translation" && <TranslationPanel isOpen={mode === "expanded"} onOpenSettings={() => openSettingsWindow("translation")} />}
       {page === "battery" && battery && <BatteryPanel snapshot={battery} estimate={batteryEstimate} history={settings.batteryHistoryEnabled ? batteryHistory : null} />}
       {page === "shelf" && <FileShelfPanel shelf={fileShelf} isDropTarget={isShelfDropping} revealOnDoubleClick={settings.shelfDoubleClick === "reveal"} />}

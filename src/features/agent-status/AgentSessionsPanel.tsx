@@ -5,6 +5,8 @@ import { useArchiveMotion } from "./useArchiveMotion";
 import { useTranslation } from "../../i18n";
 import { openDotsAsk } from "../focus/api";
 import { dotThread } from "../focus/dotsActivity";
+import type { TeamMember } from "../focus/team";
+import { TeamStrip } from "../focus/TeamStrip";
 import { runPluginAction } from "../plugins";
 import type { AgentArchiveMotion, AgentCardEffects, AgentHostDisplay, AgentSessionGroup, AgentSessionSort, AgentSessionView } from "../appearance/types";
 import { AgentSessionCard } from "./AgentSessionCard";
@@ -57,6 +59,7 @@ export function AgentSessionsPanel({
   showUsage: usageOn = false,
   usages,
   approvals,
+  team,
   maxVisibleRows = Infinity,
   onListHeightChange,
 }: {
@@ -90,6 +93,8 @@ export function AgentSessionsPanel({
   usages?: AgentUsages;
   /** Permission requests agents wait on; the page shows the first one alone. */
   approvals?: AgentApprovals;
+  /** One face per AI tool and per Dot above the list (focus/team.ts); left out on an alert's card. */
+  team?: readonly TeamMember[];
   /** Maximum session rows to fit before the list scrolls; used when reporting the list height. */
   maxVisibleRows?: number;
   /** Reports the measured unscaled height of the visible sessions and their group headings. */
@@ -194,10 +199,20 @@ export function AgentSessionsPanel({
 
   const removedNotice = removal && !reveal && <ArchivedNotice removed={removal.removed} onUndo={motion.undo} />;
 
+  // A face on the team strip: a Dot opens the ask window (on its conversation when it has news), an AI tool its session.
+  const strip = team && team.length > 0 && !reveal && (
+    <TeamStrip members={team} onOpen={(member) => {
+      if (member.kind === "dot") return void openDotsAsk(member.target ? { hilo: member.target } : { dot: member.name }).catch(() => undefined);
+      const session = sessions.find((item) => sessionKey(item) === member.target);
+      if (session) focus(session);
+    }} />
+  );
+
   if (sessions.length === 0) {
     return (
       <section className="agent-sessions" aria-label={t.agent.sessions.title}>
         {showUsage && <AgentQuotaRings usages={usages} />}
+        {strip}
         <div className="agent-sessions__empty">
           <strong>{t.agent.sessions.empty}</strong>
           <span>{t.agent.sessions.emptyHint}</span>
@@ -210,6 +225,7 @@ export function AgentSessionsPanel({
   return (
     <section className="agent-sessions" aria-label={t.agent.sessions.title}>
       {showUsage && <AgentQuotaRings usages={usages} />}
+      {strip}
       <ul
         ref={setListRef}
         className={`agent-sessions__list${view === "list" ? "" : ` agent-sessions__list--${view}`}${removal && !reveal ? " agent-sessions__list--archivable" : ""}`}

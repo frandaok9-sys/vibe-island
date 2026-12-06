@@ -382,6 +382,8 @@ const es: Translations = {
       open: "Mostrar sesiones de agente",
       empty: "No hay sesiones de agente en las últimas 2 horas",
       emptyHint: "Acá aparecen tus sesiones de Claude Code y otras herramientas de IA conectadas",
+      team: "Equipo",
+      teamMember: (name, state) => `${name}: ${{ idle: "libre", working: "trabajando", waiting: "te necesita", done: "terminó" }[state]}`,
       focus: (title) => `Cambie a la ventana que ejecuta "${title}"`,
       notFound: "No se encontró ninguna ventana coincidente",
       notFoundEnded: "No hay ventana coincidente; la sesión puede haber sido cerrada",

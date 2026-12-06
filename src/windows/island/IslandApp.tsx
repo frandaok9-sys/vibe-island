@@ -93,7 +93,7 @@ export function IslandApp() {
     mode === "collapsed" && !isTucked && !settings.collapsedHidden.includes("music"),
     settings.musicWaveformPlayingOnly,
   );
-  const { agentStatus, agentSessions, listedAgentSessions, activeAgentSessionCount, unseenAgentSessions, agentRemoval, agentSession, runningAgents, agentUsages, alertUsages, agentListHeight, setAgentListHeight } =
+  const { agentStatus, agentSessions, listedAgentSessions, activeAgentSessionCount, unseenAgentSessions, agentRemoval, agentSession, runningAgents, agentUsages, alertUsages, agentListHeight, setAgentListHeight, teamLines } =
     useIslandAgents(settings);
   const quotaAlert = useQuotaAlert(alertUsages, settings.agentStatusEnabled ? settings.agentQuotaAlertPercent : 0, {
     quiet: game.quiet,
@@ -215,7 +215,7 @@ ${media.mediaState.artist}` : null);
     agentShowActivity: settings.agentShowActivity,
     agentListHeight,
     fontScale: settings.islandFontPercent / 100,
-    agentUsageLines: settings.agentShowUsage ? usageLineCount(agentUsages) : 0,
+    agentUsageLines: (settings.agentShowUsage ? usageLineCount(agentUsages) : 0) + teamLines,
     agentAlertRowHeight: agentCardHeight,
     settingsContentHeight,
     shelfItems: fileShelf.items.length,

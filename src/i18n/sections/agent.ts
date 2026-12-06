@@ -17,6 +17,8 @@ export type AgentText = {
     open: string;
     empty: string;
     emptyHint: string;
+    team: string;
+    teamMember: (name: string, state: "idle" | "working" | "waiting" | "done") => string;
     focus: (title: string) => string;
     notFound: string;
     notFoundEnded: string;
@@ -160,6 +162,8 @@ export const zhCN: AgentText = {
     open: "查看 Agent 会话",
     empty: "最近 2 小时没有 Agent 会话",
     emptyHint: "在 Claude Code / Codex / DeepSeek Harness 里开始对话后会显示在这里",
+    team: "团队",
+    teamMember: (name, state) => `${name}：${{ idle: "空闲", working: "工作中", waiting: "等你处理", done: "已完成" }[state]}`,
     focus: (title) => `切换到「${title}」所在的窗口`,
     notFound: "没找到对应的窗口",
     notFoundEnded: "没找到对应的窗口，会话可能已经关掉了",
@@ -309,6 +313,8 @@ export const en: AgentText = {
     open: "Show agent sessions",
     empty: "No agent sessions in the last 2 hours",
     emptyHint: "Conversations in Claude Code, Codex or DeepSeek Harness show up here",
+    team: "Team",
+    teamMember: (name, state) => `${name}: ${{ idle: "free", working: "working", waiting: "needs you", done: "done" }[state]}`,
     focus: (title) => `Switch to the window running "${title}"`,
     notFound: "No matching window found",
     notFoundEnded: "No matching window; the session may have been closed",

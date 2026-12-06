@@ -66,11 +66,11 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--dot-colour, var(--color-accent));
 }
 
 .island-dot--waiting i {
-  background: var(--color-warning, #ffb072);
+  background: var(--dot-colour, var(--color-warning, #ffb072));
 }
 
 .island-dot--waiting i:not(:first-child) {

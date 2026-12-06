@@ -124,6 +124,7 @@ export const PAGES = [
   "plugins-settings.html?features=enabled",
   "plugins-settings.html?lang=en&features=enabled",
   "collapsed-focus.html",
+  "team-strip.html",
   "plugins-placement.html?test=1",
   "plugins-placement.html?test=1&locale=en",
   "plugins-placement.html?test=1&features=enabled",

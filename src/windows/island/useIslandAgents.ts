@@ -8,6 +8,8 @@ import { useAgentUsages } from "../../features/agent-status/useAgentUsages";
 import { filterQuotaUsages } from "../../features/agent-status/usage";
 import { useWorkbuddyUsage } from "../../features/agent-status/useWorkbuddyUsage";
 import { useNativeAgents } from "../../features/agent-status/nativeAgents";
+import { dotsRoster } from "../../features/focus/team";
+import { usePlugins } from "../../features/plugins";
 
 const NO_QUOTA_RINGS: readonly AgentQuotaSource[] = [];
 
@@ -18,6 +20,8 @@ const NO_QUOTA_RINGS: readonly AgentQuotaSource[] = [];
 export function useIslandAgents(settings: IslandSettings) {
   const agentStatus = useAgentStatus(settings.agentStatusEnabled);
   const [agentListHeight, setAgentListHeight] = useState<number | null>(null);
+  // The team strip takes one more line above the list once Dots has reported its Dots (focus/team.ts).
+  const teamLines = dotsRoster(usePlugins()).length > 0 ? 1 : 0;
   const sessions = useIslandAgentSessions(settings);
   const others = agentStatus.others;
   const agentSession = useAgentSession(
@@ -75,5 +79,5 @@ export function useIslandAgents(settings: IslandSettings) {
     readAt: usages.readAt,
   }), [usages.claude, usages.codex, usages.dsh, usages.kimi, usages.zcode, usages.antigravity, usages.readAt, claudeCode, codex, dsh, kimiCode, zcode, antigravity, workbuddyUsage, watchesWorkbuddy]);
 
-  return { agentStatus, ...sessions, agentSession, runningAgents, agentUsages, alertUsages, agentListHeight, setAgentListHeight };
+  return { agentStatus, ...sessions, agentSession, runningAgents, agentUsages, alertUsages, agentListHeight, setAgentListHeight, teamLines };
 }

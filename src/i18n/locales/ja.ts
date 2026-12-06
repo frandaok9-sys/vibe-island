@@ -382,6 +382,8 @@ const ja: Translations = {
       open: "エージェントセッションを表示",
       empty: "過去 2 時間にエージェント セッションはありませんでした",
       emptyHint: "Claude Code、Codex、または DeepSeek Harness での会話がここに表示されます",
+      team: "チーム",
+      teamMember: (name, state) => `${name}：${{ idle: "待機中", working: "作業中", waiting: "確認待ち", done: "完了" }[state]}`,
       focus: (title) => `「${title}」を実行しているウィンドウに切り替えます。`,
       notFound: "一致するウィンドウが見つかりませんでした",
       notFoundEnded: "一致するウィンドウがありません。セッションが閉じられた可能性があります",
