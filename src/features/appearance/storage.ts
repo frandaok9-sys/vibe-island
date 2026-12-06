@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, normalizeSettings } from "./settings.ts";
-import { FIRST_LAUNCH_SETTINGS, VIBE_FILL_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_GLASS_SETTINGS, VIBE_SIMPLE_SETTINGS, VIBE_TOOLS_SETTINGS } from "./settingsDefaults.ts";
+import { FIRST_LAUNCH_SETTINGS, VIBE_FILL_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_GLASS_SETTINGS, VIBE_LEAN_SETTINGS, VIBE_SIMPLE_SETTINGS, VIBE_TOOLS_SETTINGS } from "./settingsDefaults.ts";
 import { COLLAPSED_CORNER_RADIUS, DEFAULT_ISLAND_CORNER_RADIUS } from "./settingsLimits.ts";
 import type { IslandSettings } from "./types";
 import { readJson, readString, writeJson, writeString } from "../../lib/storage.ts";
@@ -21,6 +21,7 @@ export const VIBE_FOCUS_MIGRATION_KEY = "fly-island-vibe-focus-v2";
 export const VIBE_FILL_MIGRATION_KEY = "fly-island-vibe-fill-v1";
 export const VIBE_GLASS_MIGRATION_KEY = "fly-island-vibe-glass-v1";
 export const VIBE_TOOLS_MIGRATION_KEY = "fly-island-vibe-tools-v1";
+export const VIBE_LEAN_MIGRATION_KEY = "fly-island-vibe-lean-v1";
 
 /** Called inside the shared startup lock, before any window reads its settings. */
 export function migrateMusicPageStyle(): void {
@@ -88,6 +89,11 @@ export function migrateVibeGlass(): boolean {
 /** Vibe Island fork, fifth pass, once: a saved profile gets the file shelf and translation back (VIBE_TOOLS_SETTINGS). */
 export function migrateVibeTools(): boolean {
   return migrateOnce(VIBE_TOOLS_MIGRATION_KEY, VIBE_TOOLS_SETTINGS);
+}
+
+/** Vibe Island fork, sixth pass, once: a saved profile goes back to the flat black island (VIBE_LEAN_SETTINGS). */
+export function migrateVibeLean(): boolean {
+  return migrateOnce(VIBE_LEAN_MIGRATION_KEY, VIBE_LEAN_SETTINGS);
 }
 
 /** Writes `patch` over a saved, readable settings object once; true only on the run that did it. */

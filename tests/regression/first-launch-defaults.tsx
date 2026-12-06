@@ -1,7 +1,7 @@
 import { initializeFirstLaunchDefaults } from "../../src/windows/island/initializeDefaults";
 import { FIRST_LAUNCH_SETTINGS } from "../../src/features/appearance";
-import { loadSettings, MUSIC_PAGE_STYLE_MIGRATION_KEY, STORAGE_KEY, VIBE_FILL_MIGRATION_KEY, VIBE_FOCUS_MIGRATION_KEY, VIBE_GLASS_MIGRATION_KEY, VIBE_TOOLS_MIGRATION_KEY, VIBE_LOOK_MIGRATION_KEY, VIBE_SIMPLE_MIGRATION_KEY } from "../../src/features/appearance/storage";
-import { VIBE_FILL_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_GLASS_SETTINGS, VIBE_SIMPLE_SETTINGS, VIBE_TOOLS_SETTINGS } from "../../src/features/appearance/settingsDefaults";
+import { loadSettings, MUSIC_PAGE_STYLE_MIGRATION_KEY, STORAGE_KEY, VIBE_FILL_MIGRATION_KEY, VIBE_FOCUS_MIGRATION_KEY, VIBE_GLASS_MIGRATION_KEY, VIBE_TOOLS_MIGRATION_KEY, VIBE_LEAN_MIGRATION_KEY, VIBE_LOOK_MIGRATION_KEY, VIBE_SIMPLE_MIGRATION_KEY } from "../../src/features/appearance/storage";
+import { VIBE_FILL_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_GLASS_SETTINGS, VIBE_LEAN_SETTINGS, VIBE_SIMPLE_SETTINGS, VIBE_TOOLS_SETTINGS } from "../../src/features/appearance/settingsDefaults";
 import { VIBE_CAPTURE_KEY } from "../../src/features/notification-capture/vibeDefaults";
 import { isFirstLaunch } from "../../src/features/onboarding/firstLaunch";
 import { FIRST_LAUNCH_DEFAULTS_KEY } from "../../src/features/onboarding/storage";
@@ -69,10 +69,10 @@ try {
     if (saved) {
       // In the order the migrations write: music style, curves, then the simpler island.
       const migrated: Record<string, unknown> = { ...saved, musicPageStyle: FIRST_LAUNCH_SETTINGS.musicPageStyle, topEdgeShoulders: true };
-      expected.set(STORAGE_KEY, JSON.stringify(Object.assign(migrated, VIBE_SIMPLE_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_FILL_SETTINGS, VIBE_GLASS_SETTINGS, VIBE_TOOLS_SETTINGS)));
+      expected.set(STORAGE_KEY, JSON.stringify(Object.assign(migrated, VIBE_SIMPLE_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_FILL_SETTINGS, VIBE_GLASS_SETTINGS, VIBE_TOOLS_SETTINGS, VIBE_LEAN_SETTINGS)));
     }
     for (const key of [MUSIC_PAGE_STYLE_MIGRATION_KEY, VIBE_LOOK_MIGRATION_KEY, VIBE_SIMPLE_MIGRATION_KEY,
-      "fly-island-vibe-tools-clipboard-v1", VIBE_CAPTURE_KEY, VIBE_FOCUS_MIGRATION_KEY, VIBE_FILL_MIGRATION_KEY, VIBE_GLASS_MIGRATION_KEY, VIBE_TOOLS_MIGRATION_KEY]) {
+      "fly-island-vibe-tools-clipboard-v1", VIBE_CAPTURE_KEY, VIBE_FOCUS_MIGRATION_KEY, VIBE_FILL_MIGRATION_KEY, VIBE_GLASS_MIGRATION_KEY, VIBE_TOOLS_MIGRATION_KEY, VIBE_LEAN_MIGRATION_KEY]) {
       expected.set(key, "1");
     }
     // Vibe Island fork: QQ and WeChat are switched off once (notification-capture/vibeDefaults.ts).

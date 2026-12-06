@@ -1,5 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { migrateMusicPageStyle, migrateVibeFill, migrateVibeFocus, migrateVibeGlass, migrateVibeLook, migrateVibeSimple, migrateVibeTools } from "../../features/appearance/storage.ts";
+import { migrateMusicPageStyle, migrateVibeFill, migrateVibeFocus, migrateVibeGlass, migrateVibeLean, migrateVibeLook, migrateVibeSimple, migrateVibeTools } from "../../features/appearance/storage.ts";
 import { getClipboardHistory, setClipboardHistorySettings } from "../../features/clipboard/api.ts";
 import { setAppLogEnabled } from "../../features/diagnostics/api.ts";
 import { captureNoticesOnce } from "../../features/notification-capture/vibeDefaults.ts";
@@ -47,6 +47,8 @@ export async function initializeFirstLaunchDefaults(mainWindow: boolean): Promis
     if (migrateVibeTools()) {
       for (const id of VIBE_TOOLS_PLUGINS) if (!loadNativePluginStates().enabled[id]) saveNativePluginInstalled(id, true);
     }
+    // After the glass pass, so a profile that never ran it also ends on the flat island.
+    migrateVibeLean();
     captureFirstLaunch(firstLaunch);
     if (mainWindow) await Promise.all([turnOnClipboardHistoryOnce(firstLaunch), captureNoticesOnce()]);
     if (!mainWindow || !firstLaunch) return;

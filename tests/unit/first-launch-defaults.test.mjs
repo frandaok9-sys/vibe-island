@@ -5,8 +5,8 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { DEFAULT_SETTINGS, normalizeSettings } from "../../src/features/appearance/settings.ts";
 import { FIRST_LAUNCH_SETTINGS } from "../../src/features/appearance/index.ts";
-import { loadSettings, migrateMusicPageStyle, migrateVibeFill, migrateVibeFocus, migrateVibeGlass, migrateVibeLook, migrateVibeSimple, migrateVibeTools } from "../../src/features/appearance/storage.ts";
-import { VIBE_FILL_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_GLASS_SETTINGS, VIBE_SIMPLE_SETTINGS, VIBE_TOOLS_SETTINGS } from "../../src/features/appearance/settingsDefaults.ts";
+import { loadSettings, migrateMusicPageStyle, migrateVibeFill, migrateVibeFocus, migrateVibeGlass, migrateVibeLean, migrateVibeLook, migrateVibeSimple, migrateVibeTools } from "../../src/features/appearance/storage.ts";
+import { VIBE_FILL_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_GLASS_SETTINGS, VIBE_LEAN_SETTINGS, VIBE_SIMPLE_SETTINGS, VIBE_TOOLS_SETTINGS } from "../../src/features/appearance/settingsDefaults.ts";
 import * as nativePlugins from "../../src/features/plugins/native/storage.ts";
 import * as localStore from "../../src/lib/storage.ts";
 import * as defaults from "../../src/features/onboarding/defaults.ts";
@@ -103,7 +103,7 @@ function startup({ tauri = true, failNative = false } = {}) {
   let tail = Promise.resolve();
   const mocks = {
     "@tauri-apps/api/core": { isTauri: () => tauri },
-    "../../features/appearance/storage.ts": { migrateMusicPageStyle, migrateVibeLook, migrateVibeSimple, migrateVibeFocus, migrateVibeFill, migrateVibeGlass, migrateVibeTools },
+    "../../features/appearance/storage.ts": { migrateMusicPageStyle, migrateVibeLook, migrateVibeSimple, migrateVibeFocus, migrateVibeFill, migrateVibeGlass, migrateVibeTools, migrateVibeLean },
     "../../features/plugins/native/storage.ts": nativePlugins,
     // Its own one-time rule set; covered by the regression page (first-launch-defaults.tsx).
     "../../features/notification-capture/vibeDefaults.ts": { captureNoticesOnce: async () => {} },
@@ -160,7 +160,7 @@ test("old users get the simpler island and its tools once; one failed setter doe
   await old.initialize(true);
   // The spread object comes from the startup script's own realm; compare it as data.
   assert.deepEqual(JSON.parse(JSON.stringify(old.calls)), [["readClipboard"], ["clipboard", { ...defaults.FIRST_LAUNCH_CLIPBOARD, enabled: true }]]);
-  assert.deepEqual(JSON.parse(saved.get("fly-island-settings")), { musicPageStyle: "classic", topEdgeShoulders: true, ...VIBE_SIMPLE_SETTINGS, ...VIBE_FOCUS_SETTINGS, ...VIBE_FILL_SETTINGS, ...VIBE_GLASS_SETTINGS, ...VIBE_TOOLS_SETTINGS });
+  assert.deepEqual(JSON.parse(saved.get("fly-island-settings")), { musicPageStyle: "classic", topEdgeShoulders: true, ...VIBE_SIMPLE_SETTINGS, ...VIBE_FOCUS_SETTINGS, ...VIBE_FILL_SETTINGS, ...VIBE_GLASS_SETTINGS, ...VIBE_TOOLS_SETTINGS, ...VIBE_LEAN_SETTINGS });
   assert.equal(saved.get("fly-island-native-plugins"), '["clockWeather","battery","screenshot"]');
   saved.set("fly-island-native-plugins", '["antigravity"]');
   await old.initialize(true);

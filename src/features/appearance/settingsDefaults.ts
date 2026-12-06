@@ -231,11 +231,19 @@ export const VIBE_TOOLS_SETTINGS: Pick<IslandSettings, "shelfEnabled" | "transla
   shelfEnabled: true, translationEnabled: true,
 };
 
+/**
+ * Vibe Island fork (2026-12-06, sixth pass): a lighter island. The frosted glass of the fourth
+ * pass copied the desktop behind the island up to 30 times a second and blurred it, which kept
+ * a core about a quarter busy with nothing happening; the flat black island draws nothing but
+ * itself. Both glass materials stay in Settings > Appearance > Material.
+ */
+export const VIBE_LEAN_SETTINGS: Pick<IslandSettings, "material"> = { material: "classic" };
+
 /** Owner's preferences (2026-11-27), seeded only into a completely new profile. */
 export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   ...DEFAULT_SETTINGS,
   localFontFamily: "KaiTi",
-  // glassIntensity 100 comes with VIBE_GLASS_SETTINGS.
+  // glassIntensity 100 comes with VIBE_GLASS_SETTINGS, for whoever picks a glass material later.
   collapsedScale: 0.92,
   collapsedAutoWidthMin: 240,
   collapsedAutoWidthMax: 275,
@@ -265,4 +273,5 @@ export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   ...VIBE_FILL_SETTINGS,
   ...VIBE_GLASS_SETTINGS,
   ...VIBE_TOOLS_SETTINGS,
+  ...VIBE_LEAN_SETTINGS,
 };
