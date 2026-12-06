@@ -1,0 +1,67 @@
+/* Vibe Island fork: the windows kept in the island, as icons in the collapsed bar (ParkedWindows.tsx). */
+.parked-windows {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.parked-windows__app {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.34, 1.5, 0.64, 1), background-color 160ms ease;
+  /* Rises into the island from the pocket below it. */
+  animation: parked-window-in 620ms cubic-bezier(0.34, 1.5, 0.64, 1) backwards;
+}
+
+.parked-windows__app img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.parked-windows__app:hover {
+  background: rgba(var(--ink-rgb, 255, 255, 255), 0.12);
+  transform: scale(1.14);
+}
+
+.parked-windows__app:active {
+  transform: scale(0.9);
+}
+
+.parked-windows__app:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.parked-windows__letter {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: rgba(var(--ink-rgb, 255, 255, 255), 0.18);
+  color: rgb(var(--ink-rgb, 255, 255, 255));
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+@keyframes parked-window-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.3); }
+  55% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parked-windows__app {
+    animation: none;
+    transition: none;
+  }
+}

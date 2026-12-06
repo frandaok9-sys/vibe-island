@@ -1,0 +1,195 @@
+/* Vibe Island fork: the pocket under the island that keeps a dragged window (WindowPocket.tsx).
+   A deep charcoal close to the island, hanging from it by a liquid neck. The outer element comes down and
+   goes back up; the body inside answers the cursor (closer, holding, ready), so the two motions
+   never fight over one transform. */
+.window-pocket {
+  --pocket-black: rgba(14, 14, 17, 0.97);
+  --pocket-ink: #fff;
+  --pocket-accent: var(--color-accent, #5ee7ff);
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  transform-origin: 50% calc(-1 * var(--pocket-neck));
+  animation: window-pocket-down 560ms cubic-bezier(0.34, 1.5, 0.64, 1) backwards;
+}
+
+/* Comes down out of the island like a drop. */
+@keyframes window-pocket-down {
+  from { opacity: 0; transform: translateY(calc(-1 * var(--pocket-neck) - 18px)) scale(0.42, 0.2); }
+  55% { opacity: 1; }
+}
+
+.window-pocket[data-leaving="away"] {
+  animation: window-pocket-up 360ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+/* Let go: a squeeze, then swallowed up into the island with the window. */
+.window-pocket[data-leaving="parked"] {
+  animation: window-pocket-gulp 440ms cubic-bezier(0.55, 0, 0.7, 0.25) forwards;
+}
+
+@keyframes window-pocket-up {
+  to { opacity: 0; transform: translateY(calc(-1 * var(--pocket-neck) - 12px)) scale(0.6, 0.3); }
+}
+
+@keyframes window-pocket-gulp {
+  28% { opacity: 1; transform: scale(1.08, 0.9); }
+  to { opacity: 0; transform: translateY(calc(-1 * var(--pocket-neck) - 22px)) scale(0.16, 0.08); }
+}
+
+/* The bridge to the island: concave sides, as two drops of the same ink pulling apart. */
+.window-pocket__neck {
+  position: absolute;
+  left: 50%;
+  top: calc(-1 * var(--pocket-neck) - 2px);
+  width: 40px;
+  height: calc(var(--pocket-neck) + 4px);
+  background: var(--pocket-black);
+  transform: translateX(-50%) scaleX(0.55);
+  transform-origin: 50% 0;
+  opacity: 0.85;
+  -webkit-mask:
+    radial-gradient(circle at 0 50%, transparent 13px, #000 13.5px) left / 50% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 13px, #000 13.5px) right / 50% 100% no-repeat;
+  mask:
+    radial-gradient(circle at 0 50%, transparent 13px, #000 13.5px) left / 50% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 13px, #000 13.5px) right / 50% 100% no-repeat;
+  transition: transform 320ms cubic-bezier(0.34, 1.5, 0.64, 1), opacity 200ms ease;
+}
+
+.window-pocket:is([data-phase="hover"], [data-phase="armed"], [data-phase="parked"]) .window-pocket__neck {
+  transform: translateX(-50%);
+  opacity: 1;
+}
+
+.window-pocket__body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 18px 0 7px;
+  border-radius: 999px;
+  background: var(--pocket-black);
+  color: var(--pocket-ink);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
+    0 12px 28px rgba(0, 0, 0, 0.34),
+    0 2px 6px rgba(0, 0, 0, 0.2);
+  transform: scale(0.94);
+  opacity: 0.88;
+  transition:
+    transform 300ms cubic-bezier(0.34, 1.5, 0.64, 1),
+    box-shadow 260ms ease,
+    opacity 200ms ease;
+}
+
+.window-pocket[data-phase="hover"] .window-pocket__body {
+  transform: scale(1.02);
+  opacity: 1;
+}
+
+.window-pocket:is([data-phase="armed"], [data-phase="parked"]) .window-pocket__body {
+  transform: scale(1.06);
+  opacity: 1;
+  box-shadow:
+    inset 0 0 0 1.5px var(--pocket-accent),
+    0 0 26px color-mix(in srgb, var(--pocket-accent) 42%, transparent),
+    0 12px 28px rgba(0, 0, 0, 0.34);
+}
+
+.window-pocket[data-phase="full"] .window-pocket__body {
+  opacity: 0.72;
+}
+
+.window-pocket__app {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.window-pocket__app img {
+  width: 20px;
+  height: 20px;
+  transition: transform 300ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.window-pocket[data-phase="armed"] .window-pocket__app img {
+  transform: translateY(-2px) scale(1.12);
+}
+
+/* The ring fills while the cursor rests on the pocket; full, letting go keeps the window. */
+.window-pocket__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.window-pocket__ring circle {
+  fill: none;
+  stroke-width: 2.4;
+}
+
+.window-pocket__track {
+  stroke: rgba(255, 255, 255, 0.1);
+}
+
+.window-pocket__fill {
+  stroke: var(--pocket-accent);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 160ms ease-out;
+}
+
+.window-pocket[data-phase="hover"] .window-pocket__fill {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--pocket-hold) linear;
+}
+
+.window-pocket:is([data-phase="armed"], [data-phase="parked"]) .window-pocket__fill {
+  stroke-dashoffset: 0;
+  transition: none;
+}
+
+.window-pocket__text {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.window-pocket[data-phase="full"] .window-pocket__text {
+  color: rgba(255, 255, 255, 0.72);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window-pocket,
+  .window-pocket[data-leaving] {
+    animation: none;
+  }
+
+  .window-pocket[data-leaving] {
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  .window-pocket__neck,
+  .window-pocket__body,
+  .window-pocket__app img,
+  .window-pocket[data-phase="hover"] .window-pocket__fill {
+    transition: none;
+  }
+}

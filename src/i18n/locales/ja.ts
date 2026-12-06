@@ -308,6 +308,11 @@ const ja: Translations = {
     cameraInUse: (app) => `${app} がカメラを使用中`,
     privacyScreen: "画面",
     screenInUse: (app) => `${app} が画面をキャプチャ中`,
+    windowPocketHint: "アイランドにしまう",
+    windowPocketDrop: "離すとしまえます",
+    windowPocketFull: (count) => `すでに ${count} 個のウィンドウをしまっています`,
+    windowPocketParked: "アイランドにしまいました",
+    bringBackWindow: (title) => `元に戻す: ${title}`,
   },
   battery: {
     name: "ノートPCバッテリー",

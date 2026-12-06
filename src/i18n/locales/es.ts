@@ -308,6 +308,11 @@ const es: Translations = {
     cameraInUse: (app) => `${app} está usando la cámara`,
     privacyScreen: "pantalla",
     screenInUse: (app) => `${app} está capturando la pantalla`,
+    windowPocketHint: "Guardala en la isla",
+    windowPocketDrop: "Soltá para guardarla",
+    windowPocketFull: (count) => `La isla ya guarda ${count} ventanas`,
+    windowPocketParked: "Guardada en la isla",
+    bringBackWindow: (title) => `Traer de vuelta: ${title}`,
   },
   battery: {
     name: "Batería del portátil",

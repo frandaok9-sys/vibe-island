@@ -270,3 +270,44 @@ export function listenPrivacyInUse(handler: (state: PrivacyInUse) => void): Prom
 export function getPrivacyInUse() {
   return invoke<PrivacyInUse>("get_privacy_in_use");
 }
+
+// Mirror the events in src-tauri/src/island/window_pocket.rs and parked_windows.rs (Vibe Island
+// fork: WindowPocket.tsx, ParkedWindows.tsx).
+export const WINDOW_POCKET_CHANGED_EVENT = "window-pocket-changed";
+export const PARKED_WINDOWS_CHANGED_EVENT = "parked-windows-changed";
+
+export type WindowPocketPhase = "hidden" | "near" | "hover" | "armed" | "full" | "parked";
+
+/** Mirrors PocketEvent in window_pocket.rs: the pocket's place in the stage's px and the dragged window's icon. */
+export type WindowPocket = {
+  phase: WindowPocketPhase;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  neck: number;
+  holdMs: number;
+  /** How many windows the island keeps at most. */
+  capacity: number;
+  icon: string | null;
+};
+
+/** Mirrors ParkedWindowView in parked_windows.rs. */
+export type ParkedWindow = { id: string; title: string; app: string; icon: string | null };
+
+export function listenWindowPocket(handler: (pocket: WindowPocket) => void): Promise<UnlistenFn> {
+  return listen<WindowPocket>(WINDOW_POCKET_CHANGED_EVENT, ({ payload }) => handler(payload));
+}
+
+export function listenParkedWindows(handler: (windows: ParkedWindow[]) => void): Promise<UnlistenFn> {
+  return listen<ParkedWindow[]>(PARKED_WINDOWS_CHANGED_EVENT, ({ payload }) => handler(payload));
+}
+
+export function getParkedWindows() {
+  return invoke<ParkedWindow[]>("get_parked_windows");
+}
+
+/** Brings a window put away in the island back where it was, in front. */
+export function restoreParkedWindow(id: string) {
+  return invoke<void>("restore_parked_window", { id });
+}

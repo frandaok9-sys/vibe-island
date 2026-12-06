@@ -308,6 +308,11 @@ const ko: Translations = {
     cameraInUse: (app) => `${app}에서 카메라 사용 중`,
     privacyScreen: "화면",
     screenInUse: (app) => `${app}에서 화면 캡처 중`,
+    windowPocketHint: "아일랜드에 넣어 두기",
+    windowPocketDrop: "놓으면 넣어 둡니다",
+    windowPocketFull: (count) => `이미 창 ${count}개를 넣어 두었습니다`,
+    windowPocketParked: "아일랜드에 넣어 두었습니다",
+    bringBackWindow: (title) => `되돌리기: ${title}`,
   },
   battery: {
     name: "노트북 배터리",
