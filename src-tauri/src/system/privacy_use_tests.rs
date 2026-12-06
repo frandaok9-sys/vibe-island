@@ -78,5 +78,6 @@ fn names_are_short_and_readable() {
     assert_eq!(name(desktop(r"C:\Tools\recorder.exe", 0, 0)), "Recorder");
     assert_eq!(name(packaged("Microsoft.WindowsCamera_8wekyb3d8bbwe", 0, 0)), "Camera");
     assert_eq!(name(packaged("5319275A.WhatsAppDesktop_cv1g1gvanyjgm", 0, 0)), "WhatsApp");
+    assert_eq!(name(packaged("Microsoft.ScreenSketch_8wekyb3d8bbwe", 0, 0)), "Snipping Tool");
     assert_eq!(name(packaged("Contoso.PodcastStudio_abc123", 0, 0)), "Podcast Studio");
 }

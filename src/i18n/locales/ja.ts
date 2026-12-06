@@ -301,6 +301,8 @@ const ja: Translations = {
     privacyCamera: "カメラ",
     microphoneInUse: (app) => `${app} がマイクを使用中`,
     cameraInUse: (app) => `${app} がカメラを使用中`,
+    privacyScreen: "画面",
+    screenInUse: (app) => `${app} が画面をキャプチャ中`,
   },
   battery: {
     name: "ノートPCバッテリー",

@@ -239,20 +239,28 @@ export function listenIslandOutsideClick(handler: () => void) {
   return listen<null>(OUTSIDE_CLICK_EVENT, () => handler());
 }
 
-// Mirror SYSTEM_VOLUME_CHANGED_EVENT and PRIVACY_IN_USE_CHANGED_EVENT in
-// src-tauri/src/system/island_lights.rs (Vibe Island fork: IslandLights.tsx).
+// Mirror the events in src-tauri/src/system/island_lights.rs (Vibe Island fork: IslandLights.tsx).
 export const SYSTEM_VOLUME_CHANGED_EVENT = "system-volume-changed";
 export const PRIVACY_IN_USE_CHANGED_EVENT = "privacy-in-use-changed";
+export const SYSTEM_BRIGHTNESS_CHANGED_EVENT = "system-brightness-changed";
 
 /** Mirrors SystemVolume in src-tauri/src/system/island_lights.rs. Level is 0..1. */
 export type SystemVolume = { level: number; muted: boolean };
 
 /** Mirrors PrivacyInUse in src-tauri/src/system/island_lights.rs: app names, sorted. */
-export type PrivacyInUse = { microphone: string[]; camera: string[] };
+export type PrivacyInUse = { microphone: string[]; camera: string[]; screen: string[] };
+
+/** Mirrors SystemBrightness in src-tauri/src/system/island_lights.rs: the laptop panel, 0..1. */
+export type SystemBrightness = { level: number };
 
 /** The system volume, only when it changes (keys, the flyout, another app). */
 export function listenSystemVolume(handler: (volume: SystemVolume) => void): Promise<UnlistenFn> {
   return listen<SystemVolume>(SYSTEM_VOLUME_CHANGED_EVENT, ({ payload }) => handler(payload));
+}
+
+/** The laptop panel's brightness, on each change (Fn keys, quick settings, the power plan). */
+export function listenSystemBrightness(handler: (brightness: SystemBrightness) => void): Promise<UnlistenFn> {
+  return listen<SystemBrightness>(SYSTEM_BRIGHTNESS_CHANGED_EVENT, ({ payload }) => handler(payload));
 }
 
 export function listenPrivacyInUse(handler: (state: PrivacyInUse) => void): Promise<UnlistenFn> {

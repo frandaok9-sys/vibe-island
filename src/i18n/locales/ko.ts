@@ -301,6 +301,8 @@ const ko: Translations = {
     privacyCamera: "카메라",
     microphoneInUse: (app) => `${app}에서 마이크 사용 중`,
     cameraInUse: (app) => `${app}에서 카메라 사용 중`,
+    privacyScreen: "화면",
+    screenInUse: (app) => `${app}에서 화면 캡처 중`,
   },
   battery: {
     name: "노트북 배터리",

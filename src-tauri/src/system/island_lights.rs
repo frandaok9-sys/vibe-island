@@ -1,7 +1,8 @@
 //! Vibe Island fork: the island's lights for what happens outside it (IslandLights.tsx). The
 //! system volume when it changes (the volume keys, the flyout, another app), and the apps that
-//! use the microphone or the camera (privacy_use.rs). One thread polls both: the volume often
-//! enough that the light follows a held key, the consent store at a walking pace.
+//! use the microphone, the camera or the screen (privacy_use.rs). One thread polls both: the
+//! volume often enough that the light follows a held key, the consent store at a walking pace. A
+//! second one waits on WMI for the laptop panel's brightness changes.
 
 use serde::Serialize;
 use std::{
@@ -14,12 +15,14 @@ use tauri::{AppHandle, Emitter};
 use super::privacy_use::{self, Device};
 use crate::win32::{
     audio::{AudioDevices, OutputRole, OutputVolume},
+    brightness::Brightness,
     com::ComApartment,
 };
 
 // Mirrored in src/windows/island/api.ts.
 pub(crate) const SYSTEM_VOLUME_CHANGED_EVENT: &str = "system-volume-changed";
 pub(crate) const PRIVACY_IN_USE_CHANGED_EVENT: &str = "privacy-in-use-changed";
+pub(crate) const SYSTEM_BRIGHTNESS_CHANGED_EVENT: &str = "system-brightness-changed";
 
 const VOLUME_POLL: Duration = Duration::from_millis(120);
 const PRIVACY_POLL: Duration = Duration::from_millis(1500);
@@ -27,6 +30,10 @@ const PRIVACY_POLL: Duration = Duration::from_millis(1500);
 const DEVICE_REFRESH: Duration = Duration::from_secs(3);
 /// The volume keys step by 2%; smaller drifts are not something the user did.
 const LEVEL_STEP: f32 = 0.005;
+/// How long one wait for a brightness change lasts: short enough that a WMI restart is noticed.
+const BRIGHTNESS_WAIT: Duration = Duration::from_secs(2);
+/// Without a panel WMI controls (a desktop monitor), or after WMI restarted, look again this late.
+const BRIGHTNESS_RETRY: Duration = Duration::from_secs(30);
 
 /// Mirrored by SystemVolume in src/windows/island/api.ts.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -42,9 +49,18 @@ pub struct SystemVolume {
 pub struct PrivacyInUse {
     microphone: Vec<String>,
     camera: Vec<String>,
+    screen: Vec<String>,
 }
 
-static PRIVACY: Mutex<PrivacyInUse> = Mutex::new(PrivacyInUse { microphone: Vec::new(), camera: Vec::new() });
+/// Mirrored by SystemBrightness in src/windows/island/api.ts. Level is 0..1, like the volume.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemBrightness {
+    level: f32,
+}
+
+static PRIVACY: Mutex<PrivacyInUse> =
+    Mutex::new(PrivacyInUse { microphone: Vec::new(), camera: Vec::new(), screen: Vec::new() });
 
 /// The apps capturing now, for an island that just loaded and missed the last change.
 #[tauri::command]
@@ -53,6 +69,7 @@ pub(crate) fn get_privacy_in_use() -> PrivacyInUse {
 }
 
 pub(crate) fn start(app: &AppHandle) {
+    start_brightness(app);
     let app = app.clone();
     let _ = thread::Builder::new().name("island-lights".into()).spawn(move || {
         let Ok(_apartment) = ComApartment::multithreaded() else {
@@ -69,6 +86,7 @@ pub(crate) fn start(app: &AppHandle) {
                 let current = PrivacyInUse {
                     microphone: privacy_use::read(Device::Microphone),
                     camera: privacy_use::read(Device::Camera),
+                    screen: privacy_use::read(Device::Screen),
                 };
                 let changed = {
                     let mut state = PRIVACY.lock().unwrap_or_else(|poison| poison.into_inner());
@@ -82,6 +100,34 @@ pub(crate) fn start(app: &AppHandle) {
                 }
             }
             thread::sleep(VOLUME_POLL);
+        }
+    });
+}
+
+/// Every change of the laptop panel's brightness, as WMI reports it. Waits in short steps so a
+/// WMI restart breaks the wait and the subscription is made again.
+fn start_brightness(app: &AppHandle) {
+    let app = app.clone();
+    let _ = thread::Builder::new().name("island-brightness".into()).spawn(move || {
+        let Ok(_apartment) = ComApartment::multithreaded() else {
+            return;
+        };
+        loop {
+            // The services object stays alive with the subscription it made.
+            let subscription = Brightness::connect().and_then(|wmi| {
+                let panel = wmi.current()?;
+                let changes = wmi.changes()?;
+                Ok((wmi, panel, changes))
+            });
+            if let Ok((_wmi, Some(_), changes)) = subscription {
+                while let Ok(change) = changes.next(BRIGHTNESS_WAIT) {
+                    if let Some(percent) = change {
+                        let level = f32::from(percent) / 100.0;
+                        let _ = app.emit(SYSTEM_BRIGHTNESS_CHANGED_EVENT, SystemBrightness { level });
+                    }
+                }
+            }
+            thread::sleep(BRIGHTNESS_RETRY);
         }
     });
 }

@@ -301,6 +301,8 @@ const es: Translations = {
     privacyCamera: "cámara",
     microphoneInUse: (app) => `${app} está usando el micrófono`,
     cameraInUse: (app) => `${app} está usando la cámara`,
+    privacyScreen: "pantalla",
+    screenInUse: (app) => `${app} está capturando la pantalla`,
   },
   battery: {
     name: "Batería del portátil",

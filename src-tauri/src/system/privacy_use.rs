@@ -1,4 +1,4 @@
-//! Vibe Island fork: which apps use the microphone or the camera right now, for the island's
+//! Vibe Island fork: which apps use the microphone, the camera or the screen right now, for the island's
 //! privacy light (IslandLights.tsx). Read from the consent store Windows keeps for its own
 //! indicator: every app that asked has a key with `LastUsedTimeStart`/`LastUsedTimeStop`
 //! (FILETIMEs), and the stop is 0 while it captures.
@@ -10,13 +10,7 @@
 
 use std::path::Path;
 
-use windows::Win32::{
-    Foundation::FILETIME,
-    System::{
-        Registry::HKEY_CURRENT_USER,
-        SystemInformation::{GetSystemTimeAsFileTime, GetTickCount64},
-    },
-};
+use windows::Win32::System::Registry::HKEY_CURRENT_USER;
 
 use crate::win32;
 
@@ -35,6 +29,9 @@ const START_SLACK: u64 = 2 * 10_000_000;
 pub(super) enum Device {
     Microphone,
     Camera,
+    /// Capturing the screen without the yellow border Windows draws otherwise: sharing it in a
+    /// browser call, the Snipping Tool recorder. Captures with the border need no light here.
+    Screen,
 }
 
 impl Device {
@@ -42,6 +39,7 @@ impl Device {
         match self {
             Self::Microphone => "microphone",
             Self::Camera => "webcam",
+            Self::Screen => "graphicsCaptureWithoutBorder",
         }
     }
 }
@@ -113,6 +111,7 @@ pub(super) fn display_name(entry: &ConsentEntry) -> String {
         "slack" => Some("Slack"),
         "windowscamera" => Some("Camera"),
         "windowssoundrecorder" => Some("Sound Recorder"),
+        "screensketch" => Some("Snipping Tool"),
         _ => None,
     };
     known.map_or_else(|| split_words(&raw), str::to_string)
@@ -141,7 +140,7 @@ pub(super) fn read(device: Device) -> Vec<String> {
         return Vec::new();
     }
     let mut packaged_paths: Option<Vec<(String, u64)>> = None;
-    in_use(&entries, boot_time(), |entry| {
+    in_use(&entries, win32::process_times::boot_time(), |entry| {
         if entry.packaged {
             let paths = packaged_paths.get_or_insert_with(packaged_processes);
             packaged_holders(entry, paths)
@@ -174,14 +173,6 @@ fn consent_entries(device: Device) -> Vec<ConsentEntry> {
             Some(ConsentEntry { key, packaged, start, stop })
         })
         .collect()
-}
-
-/// Boot time as a FILETIME: now less the time since boot.
-fn boot_time() -> u64 {
-    // SAFETY: both calls take no pointers and cannot fail.
-    let (now, since_boot_ms): (FILETIME, u64) = unsafe { (GetSystemTimeAsFileTime(), GetTickCount64()) };
-    let now = ((now.dwHighDateTime as u64) << 32) | now.dwLowDateTime as u64;
-    now.saturating_sub(since_boot_ms.saturating_mul(10_000))
 }
 
 fn desktop_holders(entry: &ConsentEntry) -> Vec<u64> {

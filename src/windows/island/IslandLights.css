@@ -3,8 +3,9 @@
  * island's surface, which clips it to the shape, and never catches the cursor, so hover-to-open
  * and the tucked hot zone behave as before. Only opacity and transform move.
  *
- * The light is the accent: lime on frosted glass (IslandLimeGlass.css), cyan on the black island.
- * The privacy colours are the ones phones use for the same thing: amber microphone, green camera.
+ * The volume's light is the accent: lime on frosted glass (IslandLimeGlass.css), cyan on the black
+ * island. The brightness is a warm white, like the screen's own light. The privacy colours are the
+ * ones phones use for the same thing: amber microphone, green camera, red screen.
  */
 .island-lights {
   --lights-accent: var(--color-accent);
@@ -12,6 +13,7 @@
   --lights-track: rgba(var(--ink-rgb), 0.14);
   --lights-mic: #ff9f0a;
   --lights-camera: #30d158;
+  --lights-screen: #ff453a;
   --lights-ease: cubic-bezier(0.22, 1.25, 0.36, 1);
   position: absolute;
   inset: 0;
@@ -23,6 +25,14 @@
 
 .island-lights[data-muted] {
   --lights-accent: rgba(var(--ink-rgb), 0.42);
+}
+
+.island-lights[data-hud="brightness"] {
+  --lights-accent: #ffe7a3;
+}
+
+[data-tone="light"] .island-lights[data-hud="brightness"] {
+  --lights-accent: #a86f00;
 }
 
 /* ── The closed island: its contents step aside for the volume or an app's name. ── */
@@ -78,7 +88,7 @@
     var(--lights-accent) 72%,
     color-mix(in srgb, var(--lights-accent) 45%, #fff) 100%
   );
-  transform: translateX(calc((var(--volume-level, 0) - 1) * 100%));
+  transform: translateX(calc((var(--lights-level, 0) - 1) * 100%));
   transition: transform 260ms var(--lights-ease);
 }
 
@@ -115,6 +125,12 @@
   box-shadow: 0 0 12px color-mix(in srgb, var(--lights-camera) 55%, transparent);
 }
 
+.island-lights__badge[data-device="screen"] {
+  color: #1c0503;
+  background: var(--lights-screen);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--lights-screen) 55%, transparent);
+}
+
 .island-lights__app {
   min-width: 0;
   overflow: hidden;
@@ -144,8 +160,8 @@
   transition: opacity 520ms ease;
 }
 
-.island-lights[data-place="collapsed"][data-hud="volume"] .island-lights__bloom {
-  opacity: calc(0.3 + var(--volume-level, 0) * 0.7);
+.island-lights[data-place="collapsed"]:is([data-hud="volume"], [data-hud="brightness"]) .island-lights__bloom {
+  opacity: calc(0.3 + var(--lights-level, 0) * 0.7);
   transition: opacity 180ms ease;
 }
 
@@ -173,7 +189,7 @@
   border-radius: inherit;
 }
 
-.island-lights[data-place="tucked"][data-hud="volume"] .island-lights__lip {
+.island-lights[data-place="tucked"]:is([data-hud="volume"], [data-hud="brightness"]) .island-lights__lip {
   opacity: 1;
   transition: opacity 120ms ease;
 }
@@ -213,6 +229,38 @@
   box-shadow: 0 0 6px var(--lights-camera);
 }
 
+.island-lights__dot[data-device="screen"] {
+  background: var(--lights-screen);
+  box-shadow: 0 0 6px var(--lights-screen);
+}
+
+/* ── Music: while a song plays, the lower rim takes a faint glow in its cover's colour. Static:
+   music plays for hours and an endless animation would keep the compositor busy all that time.
+   It gives way to every other light: a level, an app's name, Jarvis' rim. ── */
+.island-lights__ambient {
+  --ambient: var(--cover-tint, 0, 0, 0);
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 -12px 16px -12px rgba(var(--ambient), 0.75),
+    inset 0 0 0 1px rgba(var(--ambient), 0.18);
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+[data-tone="light"] .island-lights__ambient {
+  --ambient: var(--cover-tint-light, 0, 0, 0);
+}
+
+.island-lights[data-ambient][data-place="collapsed"]:not([data-hud]) .island-lights__ambient {
+  opacity: 0.85;
+}
+
+:root[data-voice] .island-lights .island-lights__ambient {
+  opacity: 0;
+}
+
 .island-lights__sr {
   position: absolute;
   width: 1px;
@@ -224,7 +272,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .island-lights__privacy[data-on] .island-lights__dot {
-    animation: island-lights-breathe 2.8s ease-in-out infinite;
+    /* A few breaths to catch the eye, then a steady light for the rest of the call. */
+    animation: island-lights-breathe 2.8s ease-in-out 3;
   }
 }
 

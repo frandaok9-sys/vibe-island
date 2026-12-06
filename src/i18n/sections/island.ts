@@ -30,8 +30,10 @@ export type IslandText = {
   /** Vibe Island fork: what an app that just started capturing uses (IslandLights.tsx). */
   privacyMicrophone: string;
   privacyCamera: string;
+  privacyScreen: string;
   microphoneInUse: (app: string) => string;
   cameraInUse: (app: string) => string;
+  screenInUse: (app: string) => string;
 };
 
 export const zhCN: IslandText = {
@@ -64,6 +66,8 @@ export const zhCN: IslandText = {
   privacyCamera: "摄像头",
   microphoneInUse: (app) => `${app} 正在使用麦克风`,
   cameraInUse: (app) => `${app} 正在使用摄像头`,
+  privacyScreen: "屏幕",
+  screenInUse: (app) => `${app} 正在共享屏幕`,
 };
 
 export const en: IslandText = {
@@ -96,4 +100,6 @@ export const en: IslandText = {
   privacyCamera: "camera",
   microphoneInUse: (app) => `${app} is using the microphone`,
   cameraInUse: (app) => `${app} is using the camera`,
+  privacyScreen: "screen",
+  screenInUse: (app) => `${app} is capturing the screen`,
 };

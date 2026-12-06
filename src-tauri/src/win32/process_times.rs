@@ -2,7 +2,13 @@
 //!
 //! Also used by the WeChat probe to prefer an older main instance over a login window.
 
-use windows::Win32::{Foundation::FILETIME, System::Threading::GetProcessTimes};
+use windows::Win32::{
+    Foundation::FILETIME,
+    System::{
+        SystemInformation::{GetSystemTimeAsFileTime, GetTickCount64},
+        Threading::GetProcessTimes,
+    },
+};
 
 use super::process::{open_for_limited_query, ProcessHandle};
 
@@ -11,6 +17,14 @@ use super::process::{open_for_limited_query, ProcessHandle};
 pub(crate) fn start_time(process_id: u32) -> Option<u64> {
     let process = open_for_limited_query(process_id)?;
     start_time_of(&process)
+}
+
+/// When Windows last started, in the same ticks: now less the time since boot.
+pub(crate) fn boot_time() -> u64 {
+    // SAFETY: both calls take no pointers and cannot fail.
+    let (now, since_boot_ms) = unsafe { (GetSystemTimeAsFileTime(), GetTickCount64()) };
+    let now = ((now.dwHighDateTime as u64) << 32) | now.dwLowDateTime as u64;
+    now.saturating_sub(since_boot_ms.saturating_mul(10_000))
 }
 
 pub(super) fn start_time_of(process: &ProcessHandle) -> Option<u64> {

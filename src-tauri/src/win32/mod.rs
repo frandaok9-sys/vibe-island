@@ -3,6 +3,7 @@
 
 pub(crate) mod audio;
 pub(crate) mod battery;
+pub(crate) mod brightness;
 pub(crate) mod file_version;
 pub(crate) mod caption_close;
 pub(crate) mod chinese;

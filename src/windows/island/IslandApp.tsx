@@ -391,7 +391,7 @@ ${media.mediaState.artist}` : null);
           notebookProps={notebookProps}
         />
       </IslandShell>
-      <IslandLights mode={mode} isTucked={isTucked} quiet={game.quiet} />
+      <IslandLights mode={mode} isTucked={isTucked} quiet={game.quiet} playingCover={media.mediaState.playbackStatus === "playing" ? media.mediaState.thumbnail : null} />
       </UsageRingContext>
       <SideNotice preview={collapsed ? sidePreview : null} />
     </main>
