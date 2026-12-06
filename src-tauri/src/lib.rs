@@ -144,6 +144,7 @@ pub fn run() {
                     eprintln!("failed to keep the island window out of Alt+Tab");
                 }
                 island::start_monitor_follow_loop(window.clone());
+                island::start_window_pocket(app.handle(), window.clone());
                 island::start_cursor_passthrough_loop(window);
             }
             system::fullscreen::start(app.handle());
@@ -202,6 +203,7 @@ pub fn run() {
                     agent_approval::shutdown();
                     wechat_reminders::shutdown();
                     plugin_host::shutdown(handle);
+                    island::parked_windows::give_all_back();
                 }
             })
         });

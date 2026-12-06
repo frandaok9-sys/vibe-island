@@ -11,9 +11,11 @@ mod glass;
 mod gpu_adapter;
 pub(crate) mod memory;
 pub(crate) mod outside_click;
+pub(crate) mod parked_windows;
 pub(crate) mod passthrough;
 mod state;
 pub(crate) mod top_edge;
+mod window_pocket;
 
 #[cfg(test)]
 mod tests;
@@ -41,6 +43,7 @@ pub(crate) use geometry::{apply_stage_geometry, start_taskbar_tracking};
 pub(crate) use gpu_adapter::start_gpu_adapter_watch;
 pub(crate) use follow::start_monitor_follow_loop;
 pub(crate) use passthrough::start_cursor_passthrough_loop;
+pub(crate) use window_pocket::start_window_pocket;
 pub(crate) use state::{record_dragged_position, IslandPosition, IslandWindowState};
 
 pub(crate) const WINDOW_LABEL: &str = "main";
@@ -361,6 +364,8 @@ macro_rules! tauri_commands {
             crate::island::glass_capture::start_glass_capture,
             crate::island::glass_capture::set_glass_capture_region,
             crate::island::glass_capture::stop_glass_capture,
+            crate::island::parked_windows::get_parked_windows,
+            crate::island::parked_windows::restore_parked_window,
         ] $($rest)*)
     };
 }

@@ -42,6 +42,12 @@ export type IslandText = {
   microphoneInUse: (app: string) => string;
   cameraInUse: (app: string) => string;
   screenInUse: (app: string) => string;
+  /** Vibe Island fork: the pocket under the island that keeps a dragged window (WindowPocket.tsx). */
+  windowPocketHint: string;
+  windowPocketDrop: string;
+  windowPocketFull: (count: number) => string;
+  windowPocketParked: string;
+  bringBackWindow: (title: string) => string;
 };
 
 export const zhCN: IslandText = {
@@ -80,6 +86,11 @@ export const zhCN: IslandText = {
   cameraInUse: (app) => `${app} 正在使用摄像头`,
   privacyScreen: "屏幕",
   screenInUse: (app) => `${app} 正在共享屏幕`,
+  windowPocketHint: "收进灵动岛",
+  windowPocketDrop: "松手即可收起",
+  windowPocketFull: (count) => `灵动岛已收起 ${count} 个窗口`,
+  windowPocketParked: "已收进灵动岛",
+  bringBackWindow: (title) => `还原：${title}`,
 };
 
 export const en: IslandText = {
@@ -118,4 +129,9 @@ export const en: IslandText = {
   cameraInUse: (app) => `${app} is using the camera`,
   privacyScreen: "screen",
   screenInUse: (app) => `${app} is capturing the screen`,
+  windowPocketHint: "Keep it in the island",
+  windowPocketDrop: "Let go to keep it",
+  windowPocketFull: (count) => `The island already holds ${count} windows`,
+  windowPocketParked: "Kept in the island",
+  bringBackWindow: (title) => `Bring back: ${title}`,
 };

@@ -10,6 +10,8 @@ import {
 } from "./api";
 import { newlyCapturing, NO_PRIVACY_USE, type CaptureDevice } from "./privacyUse";
 import type { IslandMode } from "./types";
+import { useEventListen } from "./useEventListen";
+import { WindowPocket } from "./WindowPocket";
 import "./IslandLights.css";
 
 /** How long the volume or the brightness stays on the island after the last change. */
@@ -39,17 +41,8 @@ function logError(error: unknown) {
   console.error("[island-lights]", error);
 }
 
-/** Listens to a Tauri event for the component's life; a plain browser (Vite) just logs. */
 function useListen(subscribe: () => Promise<() => void>) {
-  useEffect(() => {
-    let didCancel = false;
-    let unlisten: (() => void) | null = null;
-    void subscribe()
-      .then((next) => { if (didCancel) next(); else unlisten = next; })
-      .catch(logError);
-    return () => { didCancel = true; unlisten?.(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- subscribes once
-  }, []);
+  useEventListen(subscribe, "island-lights");
 }
 
 /**
@@ -58,7 +51,8 @@ function useListen(subscribe: () => Promise<() => void>) {
  * the tucked bar; an app that starts using the microphone, the camera or the screen is named for a
  * moment, and a small light stays on the island's lip while it captures. While music plays, the
  * lower rim takes a faint glow in the cover's colour. Drawn inside the island's surface, above its
- * contents, never catching the cursor; the island's size never changes for it.
+ * contents, never catching the cursor; the island's size never changes for it. A window dragged
+ * near brings the pocket out under the island (WindowPocket.tsx).
  */
 export function IslandLights({ mode, isTucked, quiet, playingCover }: Props) {
   const t = useTranslation();
@@ -114,7 +108,7 @@ export function IslandLights({ mode, isTucked, quiet, playingCover }: Props) {
     return () => { delete root.dataset.islandHud; };
   }, [shownHud, place]);
 
-  if (!host) return null;
+  if (!host) return <WindowPocket />;
   const level = hud?.kind === "brightness" ? brightness : volume.level;
   const muted = hud?.kind !== "brightness" && volume.muted;
   const capturing = (["camera", "screen", "microphone"] as const).filter((device) => privacy[device].length > 0);
@@ -123,7 +117,7 @@ export function IslandLights({ mode, isTucked, quiet, playingCover }: Props) {
     ...(coverTint ? { "--cover-tint": coverTint, "--cover-tint-light": tintOnLight(coverTint) } : {}),
   } as CSSProperties;
 
-  return createPortal(
+  return <>{createPortal(
     <div
       className="island-lights"
       data-place={place}
@@ -154,7 +148,7 @@ export function IslandLights({ mode, isTucked, quiet, playingCover }: Props) {
       </span>
     </div>,
     host,
-  );
+  )}<WindowPocket /></>;
 }
 
 function CaptureNotice({ t, device, app }: { t: Text; device: CaptureDevice; app: string }) {
