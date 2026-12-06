@@ -14,7 +14,8 @@ static class Comandos {
     var resto = a.Skip(1).ToList();
     switch (a[0].TrimStart('-', '/').ToLowerInvariant()) {
       case "estado": return Estado();
-      case "decir": Jarvis.Decir(string.Join(" ", resto)); Jarvis.Callado(); return 0;
+      case "decir": return Decir(resto);
+      case "voces": return Voces();
       case "pregunta": return Pregunta(resto);
       case "oir": return Oir(resto.Count > 0 ? int.Parse(resto[0]) : 20);
       case "login": return Login();
@@ -29,7 +30,8 @@ static class Comandos {
     Escribir("  --oir [segundos]     muestra lo que oye y con qué confianza (para calibrar)");
     Escribir("  --pregunta TEXTO     le pregunta a Claude como si se lo dijeras (--leer, --pantalla, --a-fondo,");
     Escribir("                       --seguir, --chat, --esperar N para cambiar de ventana antes, --hablar)");
-    Escribir("  --decir TEXTO        prueba la voz");
+    Escribir("  --decir TEXTO        prueba la voz (--voz NOMBRE para probar otra sin cambiarla)");
+    Escribir("  --voces              las voces que hay y cómo elegir una");
     Escribir("  --login              inicia sesión en Claude Code (una vez)");
     Escribir("  --salir              apaga el Jarvis que está escuchando");
   }
@@ -53,6 +55,7 @@ static class Comandos {
       Escribir("Sesión:         " + (estado.Contains("\"loggedIn\": true") ? "iniciada" : "sin iniciar: corré jarvis.cmd --login"));
     }
     Escribir("Modelo:         " + c.Modelo + " (a fondo: " + c.ModeloAFondo + ")");
+    Escribir("Voz:            " + Piper.Estado());
     Escribir("Isla:           " + (Isla.Viva() ? "conectada" : "sin conectar (falta el plugin Webhook local); igual habla"));
     Escribir("Ventana Claude: " + (Chat.Ventana() != IntPtr.Zero ? "abierta" : "cerrada"));
     return 0;
@@ -78,6 +81,24 @@ static class Comandos {
     Escribir("Escuchando " + segundos + " s. Decí \"" + Jarvis.C.Palabras[0] + "\" o \"" + Jarvis.C.Palabras[0] + " analizá esto\"...");
     Thread.Sleep(segundos * 1000);
     try { Winrt.Esperar(oido.ContinuousRecognitionSession.StopAsync()); } catch { }
+    return 0;
+  }
+
+  static int Decir(List<string> resto) {
+    var v = resto.IndexOf("--voz");
+    if (v >= 0 && v + 1 < resto.Count) { Jarvis.C.Voz = resto[v + 1]; resto.RemoveRange(v, 2); }
+    Jarvis.Decir(string.Join(" ", resto));
+    Jarvis.Callado();
+    return 0;
+  }
+
+  static int Voces() {
+    Escribir("Ahora: " + Piper.Estado());
+    Escribir("Para cambiarla poné una de estas en \"voz\" de " + System.IO.Path.Combine(Jarvis.Base, "jarvis.json") + ":");
+    foreach (var p in Piper.Instaladas()) Escribir("  " + p);
+    using (var s = new System.Speech.Synthesis.SpeechSynthesizer())
+      foreach (var w in s.GetInstalledVoices().Where(x => x.Enabled)) Escribir("  " + w.VoiceInfo.Name + "  (Windows, " + w.VoiceInfo.Culture.Name + ")");
+    Escribir("Probala antes con: jarvis.cmd --decir --voz NOMBRE Hola, soy Jarvis.");
     return 0;
   }
 

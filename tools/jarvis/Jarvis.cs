@@ -77,6 +77,7 @@ static class Jarvis {
       salir.Reset();
       try {
         Oido();
+        Piper.Preparar();
         Isla.Voz("", true);
         Log("escuchando: di \"" + C.Palabras[0] + "\"");
       } catch (Exception ex) {
@@ -86,6 +87,7 @@ static class Jarvis {
       }
       salir.WaitOne();
       Isla.Voz("");
+      Piper.Apagar();
       Log("chau");
       return 0;
     }
@@ -135,9 +137,15 @@ static class Jarvis {
 
   static void AlOir(SpeechRecognitionResult r) {
     var i = Intencion(r);
-    if (i == null) return;
+    if (i == null) {
+      // Oyó una de sus frases pero no se animó: queda en el registro para calibrar la confianza.
+      if (r.Constraint != null && !string.IsNullOrEmpty(r.Text))
+        Log("oí \"" + r.Text + "\" pero lo ignoré (" + r.RawConfidence.ToString("0.00") + (r.Confidence == SpeechRecognitionConfidence.Rejected
+          ? ", Windows lo descartó)" : " < " + C.Confianza.ToString("0.00") + ")"));
+      return;
+    }
     Log("oí \"" + r.Text + "\" (" + r.RawConfidence.ToString("0.00") + ")");
-    if (i == Intento.Callar) { if (voz != null) voz.SpeakAsyncCancelAll(); return; }
+    if (i == Intento.Callar) { Silenciar(); Isla.Voz(""); return; }
     if (Interlocked.CompareExchange(ref trabajando, 1, 0) != 0) return;
     var ventana = Contexto.AlFrente();
     var intento = i.Value;
@@ -149,8 +157,8 @@ static class Jarvis {
   }
 
   static void Atender(Intento i, Contexto.Ventana ventana) {
-    // Lo que estaba diciendo se corta sin apagar el borde de la isla (ver Voz()).
-    if (voz != null) { hablando = null; voz.SpeakAsyncCancelAll(); }
+    Silenciar();
+    Piper.Preparar();
     var escucha = i == Intento.Escuchar || i == Intento.Seguir;
     Isla.Voz(escucha ? "escuchando" : "pensando");
     Sonar("Speech On");
@@ -247,13 +255,37 @@ static class Jarvis {
   public static void Decir(string texto) {
     if (string.IsNullOrWhiteSpace(texto) || !C.Hablar) { Isla.Voz(""); return; }
     if (voz == null) Voz();
-    hablando = null;
-    voz.SpeakAsyncCancelAll();
+    var mio = Silenciar();
     Isla.Voz("hablando");
-    hablando = voz.SpeakAsync(ParaLeer(texto));
+    var leer = ParaLeer(texto);
+    if (!Piper.Activa) { lock (cerrojoVoz) if (mio == turno) hablando = voz.SpeakAsync(leer); return; }
+    // Piper arma un tramo mientras suena el anterior; la voz de Windows los reproduce en fila.
+    Piper.Limpiar();
+    foreach (var tramo in Piper.Tramos(leer)) {
+      var wav = Piper.Wav(tramo);
+      var pb = new PromptBuilder(voz.Voice.Culture);
+      if (wav != null) pb.AppendAudio(new Uri(wav), tramo); else pb.AppendText(tramo);
+      lock (cerrojoVoz) {
+        if (mio != turno) return; // lo callaron o llegó otro pedido mientras armaba el tramo
+        if (hablando != null && hablando.IsCompleted) Isla.Voz("hablando");
+        hablando = voz.SpeakAsync(pb);
+      }
+    }
   }
 
   static Prompt hablando;
+  static int turno;
+  static readonly object cerrojoVoz = new object();
+
+  /// <summary>Corta lo que estaba diciendo y lo que faltaba armar, sin tocar el borde de la isla:
+  /// solo lo que dice ahora lo apaga al terminar (ver Voz()).</summary>
+  static int Silenciar() {
+    lock (cerrojoVoz) {
+      hablando = null;
+      if (voz != null) voz.SpeakAsyncCancelAll();
+      return ++turno;
+    }
+  }
 
   /// <summary>Espera a que termine de hablar (para la línea de comandos).</summary>
   public static void Callado() {

@@ -46,3 +46,5 @@ src-tauri/tauri.release.conf.json
 
 # Jarvis compilado (tools/jarvis/build.cmd)
 /tools/jarvis/bin/
+# Voces Piper de Jarvis (motor y modelos descargados, ver tools/jarvis/voces.cmd)
+/tools/jarvis/voces/
