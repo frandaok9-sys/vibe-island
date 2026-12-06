@@ -177,7 +177,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .window-pocket,
-  .window-pocket[data-leaving] {
+  .window-pocket[data-leaving="away"],
+  .window-pocket[data-leaving="parked"] {
     animation: none;
   }
 
