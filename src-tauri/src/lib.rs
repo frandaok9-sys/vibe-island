@@ -15,6 +15,7 @@ mod legacy_migration;
 mod plugin_host;
 mod eye_care;
 mod device_battery;
+mod dots_ask;
 mod release_flags;
 mod messenger_activation;
 mod notification_diagnostics;
@@ -155,6 +156,7 @@ pub fn run() {
             agent_status::reply_marker::init();
             agent_status::workbuddy_connection::init(app.handle());
             if !isolated {
+                dots_ask::init(app.handle());
                 agent_status::hook_migration::repair_legacy_hooks(app.handle());
                 system::startup::repair_registration();
             }

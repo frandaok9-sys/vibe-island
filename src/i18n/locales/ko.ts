@@ -297,6 +297,7 @@ const ko: Translations = {
     collapsedLyricsLabel: "가사",
     calendar: "달력",
     shelfCount: (count) => (count === 1 ? "선반에 파일 1개" : `선반에 있는 ${count} 파일`),
+    focusTimer: (title, rest) => `${rest ? "휴식" : "집중"}: ${title}`,
     layoutEditor: "레이아웃 편집기",
     privacyMicrophone: "마이크",
     privacyCamera: "카메라",

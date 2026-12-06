@@ -38,6 +38,7 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | **La isla responde a Jarvis**: mientras escucha, piensa o habla, el borde de abajo se ilumina en celeste y respira, bien sutil; se apaga solo al terminar (o a los 4 minutos si Jarvis se colgó) | `features/voice/voicePhase.ts`, `useVoiceGlow.ts`, `IslandVoiceGlow.css`, `tools/jarvis/` |
 | **Luz del vidrio solo con el mouse encima**: en el material Vidrio líquido, el brillo que sigue al cursor se apaga al sacar el mouse en vez de quedar fijo | `useGlassPointer.ts`, `IslandGlass.css` |
 | **Spotify conectado** (opcional): con tu propia app de desarrollador de Spotify, la página de música muestra un **corazón** para guardar la canción en *Tus me gusta*, y el menú del modo de reproducción lista tus **dispositivos** (Spotify Connect) para pasar la música a otro. Play, pausa, saltar y volumen siguen yendo por los controles de Windows | `src-tauri/src/spotify/`, `src/features/media/spotify/` |
+| **Dots junto a la isla** (opcional): OpenDots, el de la comunidad, corriendo en tu PC sobre tu Claude Code. La barra muestra la **cuenta regresiva del foco**, `Ctrl+Shift+Space` abre una **barra para preguntarle a un Dot** encima de cualquier ventana, los Dots avisan en la isla cuando terminan y un servidor MCP comparte el mismo contexto con tus otras IAs | `tools/dots/`, `features/focus/focusSession.ts`, `CollapsedFocus.tsx`, `src-tauri/src/dots_ask.rs` |
 
 **Lo que sigue llamándose fly-island por dentro, a propósito**: el identificador `com.flyisland.app` (ahí viven tus ajustes y la sesión del WebView; cambiarlo sería empezar de cero), el ejecutable `fly-island.exe` (`mainBinaryName`; por eso aparece así en *Detalles* del Administrador de tareas), las claves `fly-island-*`, los hooks y la regla que se instalan en Claude Code, la etiqueta `app: "fly-island"` de las copias de seguridad (si no, tus copias viejas no se podrían importar), el valor `Fly Island` del inicio con Windows y las notas de `docs/releases/`. Nada de eso se ve en el uso normal.
 
@@ -231,3 +232,54 @@ C:\dev\vibe-island\tools\jarvis\jarvis.cmd --decir --voz piper:es_AR-daniela-hig
 Se compila con el C# que ya trae Windows (`tools\jarvis\build.cmd`; `jarvis.cmd` lo hace solo la primera vez). Después de actualizar el fork, corré `build.cmd` de nuevo.
 
 Nota: el manifiesto del plugin solo admite textos `zh-CN` y `en`, y la isla usa `en` para el español; en este fork ese campo lleva el texto en español.
+
+## Dots: tus compañeros de IA junto a la isla
+
+**Dots** es [OpenDots](https://github.com/CopilotKit/OpenDots), la versión de código abierto de la comunidad (CopilotKit, licencia MIT), corriendo entera en tu PC: un espacio con **Dots** (asistentes con nombre, instrucciones y memoria), **Espacios** con páginas que escriben vos y ellos, **tareas programadas** y **memorias**. En este fork no usa cuentas de CopilotKit ni de OpenAI: cada Dot piensa con **tu Claude Code** a través de un puente local, así que no hay API keys ni otro costo que tu plan de Claude.
+
+Qué hay para concentrarse y para meter IA en tus procesos:
+
+- **Cinco Dots en español** al primer arranque, editables: *Asistente* (rápido, el de la barra de preguntas), *Coach de foco*, *Investigador* (busca en la web), *Redactor* y *Analista de procesos* (te entrevista sobre un proceso tuyo y devuelve en qué pasos ayuda una IA, con el prompt o la tarea programada concreta).
+- **Foco**: un temporizador (25, 50, 90 o los minutos que quieras, y descansos) con una intención por sesión. La **cuenta regresiva se ve en la barra de la isla**; mientras dura, los avisos de tus Dots esperan y te llegan juntos al terminar. Cada sesión y lo que lograste queda en la página **Bitácora de foco** del Espacio, que los Dots leen (el Coach arma el cierre del día con eso).
+- **Preguntar desde la isla**: `Ctrl+Shift+Space` abre una barra debajo de la isla, encima de cualquier ventana. Escribís, Enter, y la respuesta se escribe ahí mismo; Enter de nuevo sigue la conversación, hay botones para copiar y empezar otra, y `Esc` (o el mismo atajo, o un clic afuera) la guarda. Las pastillas eligen qué Dot responde. `/foco 25 terminar la ficha` arranca un foco sin salir de lo que estabas haciendo.
+- **Los Dots en la isla**: mientras un Dot trabaja aparece en la página de IA; cuando termina una tarea programada o un trabajo largo, llega un aviso de la app "Dots" que abre Dots.
+- **Contexto compartido entre IAs**: un servidor MCP (`tools\dots\mcp.mjs`) le da a Claude Code, Codex, Claude Desktop, Cursor o cualquier IA con MCP las mismas páginas, memorias y estado de foco: `contexto_resumen`, `pagina_buscar`, `pagina_leer`, `pagina_guardar`, `memoria_guardar`, `dot_preguntar` (le pasa un pedido a un Dot), `foco_estado`, `foco_iniciar` e `isla_avisar`. Lo que una IA guarda, las otras lo leen.
+
+### Arrancarlo
+
+OpenDots va clonado **al lado** de este repo (`C:\dev\OpenDots`, rama `vibe-island`), con sus dependencias instaladas. En una PC nueva se arma así, una sola vez:
+
+```powershell
+git clone https://github.com/CopilotKit/OpenDots C:\dev\OpenDots
+cd C:\dev\OpenDots
+git checkout -b vibe-island 521c8ce
+git apply C:\dev\vibe-island\tools\dots\opendots.patch
+npm ci
+```
+
+Después, para usarlo:
+
+```powershell
+C:\dev\vibe-island\tools\dots\dots.cmd
+```
+
+Levanta el puente (`127.0.0.1:47340`), compila OpenDots si cambió, lo levanta (`http://127.0.0.1:4310`) y lo abre en el navegador. Los dos quedan andando sin ventana; `dots parar` los apaga. La isla toma el atajo de preguntar **al abrirse**, así que la primera vez abrí Dots antes que la isla (o reiniciala).
+
+| Comando | Qué hace |
+| --- | --- |
+| `dots` | Arranca todo y abre Dots (`--sin-abrir` para no abrir el navegador) |
+| `dots estado` | Qué está andando: puente, Claude Code, Dots, isla |
+| `dots parar` | Apaga Dots y el puente |
+| `dots construir` | Recompila OpenDots después de tocar su código |
+| `dots conectar` | Registra el contexto compartido en Claude Code y muestra qué pegar en Codex y en otras IAs |
+| `dots preguntar "…"` | Una pregunta desde la terminal (`--dot Redactor` elige el Dot) |
+| `dots foco 25 "…"` / `dots descanso 5` | Arranca un temporizador |
+
+### Cómo está hecho
+
+- **El puente** (`tools\dots\puente.mjs`, Node sin dependencias) habla el protocolo *chat completions* que OpenDots espera y por atrás corre `claude -p`. Las herramientas de cada Dot (guardar una página, programar una tarea, pedirte revisión) le llegan a Claude por un MCP de una sola corrida; cuando Claude usa una, el puente se la devuelve a OpenDots y retoma el mismo proceso con el resultado. El modelo de cada Dot es `haiku`, `sonnet` u `opus`; con búsqueda web activada se le suman las herramientas web de Claude. Solo atiende a `127.0.0.1` y con un token propio (`%LOCALAPPDATA%\VibeIsland\dots\servicio.json`). Como mucho corren 3 Claude a la vez.
+- **OpenDots local**: sin la clave de CopilotKit Intelligence, las conversaciones se guardan en `data\conversations\` y siguen ahí después de reiniciar. Lo agregado al original (foco, `/api/ask`, la barra `ask.html`, los avisos a la isla, la siembra en español y la traducción de la interfaz) está en `tools\dots\opendots.patch`, sobre el commit `521c8ce` de OpenDots.
+- **La isla**: Dots le habla por el webhook local. El foco viaja como una tarea reservada, `dots-foco`, con la hora de fin; la isla no la lista como sesión y dibuja la cuenta regresiva (`features/focus/focusSession.ts`, `CollapsedFocus.tsx`). El atajo y la ventana de preguntar están en `src-tauri/src/dots_ask.rs`: la isla los activa solo si existe `%LOCALAPPDATA%\VibeIsland\dots\isla.json` (lo escribe `dots.cmd`, con `atajo` y `url`), y la ventana solo acepta una página de esta PC.
+- **Ajustes** (`%LOCALAPPDATA%\VibeIsland\dots\ajustes.json`, todos opcionales): `puerto` del puente, `modelo` por defecto, `claude` (ruta a `claude.exe` si no lo encuentra), `opendots` (dirección), `carpeta` (dónde está clonado OpenDots) y `atajo` (por defecto `Ctrl+Shift+Space`; `Ctrl+Alt+Space`, el de Nusa, en Windows ya lo usa la app de Claude). Si otro programa ya tiene el atajo, la isla no puede tomarlo: elegí otro acá y reiniciá Dots y la isla.
+
+Para dejarlo siempre listo, poné un acceso directo a `dots.cmd` en `shell:startup` con el argumento `--sin-abrir`.

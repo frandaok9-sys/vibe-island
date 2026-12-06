@@ -10,3 +10,6 @@ docs/plugins/api.md text eol=lf
 
 # Los .cmd van con CRLF: cmd.exe lee mal las líneas con LF solo (tools/ventas, tools/jarvis).
 tools/**/*.cmd text eol=crlf
+
+# El parche de OpenDots se guarda tal cual: con CRLF, git apply ya no lo acepta.
+tools/dots/opendots.patch -text

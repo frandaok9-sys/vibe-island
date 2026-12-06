@@ -297,6 +297,7 @@ const es: Translations = {
     collapsedLyricsLabel: "Letras",
     calendar: "Calendario",
     shelfCount: (count) => (count === 1 ? "1 archivo en el estante" : `Archivos ${count} en el estante`),
+    focusTimer: (title, rest) => `${rest ? "Descanso" : "Foco"}: ${title}`,
     layoutEditor: "editor de diseño",
     privacyMicrophone: "micrófono",
     privacyCamera: "cámara",

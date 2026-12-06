@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>fly-island collapsed focus countdown regression</title>
+    <style>
+      body { margin: 0; background: #2a2a2e; }
+      #bar { display: flex; align-items: center; gap: 8px; width: max-content; height: 36px; margin: 24px auto; padding: 0 14px; color: #fff; background: #000; border-radius: 18px; font: 13px/1 "Segoe UI", sans-serif; }
+      #results { margin: 24px; font: 12px/1.6 monospace; color: #d3eddf; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <div id="bar"><span>Vibe Island</span><div id="root" style="display: contents"></div></div>
+    <pre id="results"></pre>
+    <script type="module" src="/tests/regression/collapsed-focus.tsx"></script>
+  </body>
+</html>

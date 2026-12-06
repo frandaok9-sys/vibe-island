@@ -26,6 +26,8 @@ export type IslandText = {
   collapsedLyricsLabel: string;
   calendar: string;
   shelfCount: (count: number) => string;
+  /** Vibe Island fork: the Dots focus round counted down in the collapsed bar (CollapsedFocus.tsx). */
+  focusTimer: (title: string, rest: boolean) => string;
   layoutEditor: string;
   /** Vibe Island fork: what an app that just started capturing uses (IslandLights.tsx). */
   privacyMicrophone: string;
@@ -61,6 +63,7 @@ export const zhCN: IslandText = {
   collapsedLyricsLabel: "歌词",
   calendar: "日历",
   shelfCount: (count) => `文件中转里有 ${count} 个文件`,
+  focusTimer: (title, rest) => `${rest ? "休息" : "专注"}：${title}`,
   layoutEditor: "布局编辑",
   privacyMicrophone: "麦克风",
   privacyCamera: "摄像头",
@@ -95,6 +98,7 @@ export const en: IslandText = {
   collapsedLyricsLabel: "Lyrics",
   calendar: "Calendar",
   shelfCount: (count) => (count === 1 ? "1 file on the shelf" : `${count} files on the shelf`),
+  focusTimer: (title, rest) => `${rest ? "Break" : "Focus"}: ${title}`,
   layoutEditor: "Layout editor",
   privacyMicrophone: "microphone",
   privacyCamera: "camera",

@@ -297,6 +297,7 @@ const ja: Translations = {
     collapsedLyricsLabel: "歌詞",
     calendar: "カレンダー",
     shelfCount: (count) => (count === 1 ? "棚にファイルが 1 つあります" : `シェルフ上の ${count} ファイル`),
+    focusTimer: (title, rest) => `${rest ? "休憩" : "集中"}: ${title}`,
     layoutEditor: "レイアウトエディター",
     privacyMicrophone: "マイク",
     privacyCamera: "カメラ",
