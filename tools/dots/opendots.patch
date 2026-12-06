@@ -2451,9 +2451,18 @@ index 0000000..b7f33cd
 +  );
 +}
 diff --git a/src/client/Mascot.tsx b/src/client/Mascot.tsx
-index 9e5259d..b278dfb 100644
+index 9e5259d..5682403 100644
 --- a/src/client/Mascot.tsx
 +++ b/src/client/Mascot.tsx
+@@ -1,7 +1,7 @@
+ const characters = ['blue', 'mint', 'orange', 'purple'] as const;
+ 
+ /** Stable identity keeps each specialist recognizable across views and reloads. */
+-function characterFor(identity?: string) {
++export function characterFor(identity?: string) {
+   if (!identity) return characters[0];
+   let hash = 0;
+   for (const character of identity)
 @@ -9,6 +9,12 @@ function characterFor(identity?: string) {
    return characters[hash % characters.length];
  }
@@ -3930,32 +3939,54 @@ index db9fb2a..ca73fa8 100644
    return data as T;
 diff --git a/src/client/ask/AskApp.tsx b/src/client/ask/AskApp.tsx
 new file mode 100644
-index 0000000..d931002
+index 0000000..d3af6fa
 --- /dev/null
 +++ b/src/client/ask/AskApp.tsx
-@@ -0,0 +1,229 @@
-+import { useEffect, useRef, useState } from 'react';
-+import ReactMarkdown from 'react-markdown';
-+import { ArrowUp, Check, Copy, ExternalLink, Plus, Square } from 'lucide-react';
+@@ -0,0 +1,430 @@
++import { useEffect, useRef, useState, type CSSProperties } from 'react';
++import { ArrowUp, ExternalLink, Plus, Square } from 'lucide-react';
 +import { authHeaders } from '../api';
++import { characterFor } from '../Mascot';
++import { useFocus } from '../useFocus';
++import { AskTurn, type Turn } from './AskTurn';
++import { FocusStrip } from './FocusStrip';
++import { Palette } from './Palette';
++import {
++  followUps,
++  handoff,
++  paletteFor,
++  simpleCommand,
++  starters,
++  type PaletteItem,
++  type SimpleCommand,
++} from './commands';
 +import { ask, focusCommand } from './stream';
 +
-+interface Turn {
-+  prompt: string;
-+  answer: string;
-+  dot: string;
-+  failed?: boolean;
-+}
 +interface DotOption {
 +  id: string;
 +  name: string;
 +}
++/** A request that does not come from what is typed in the bar. */
++interface Request {
++  prompt: string;
++  /** Shown instead of the prompt. */
++  label?: string;
++  /** Another Dot answers, in a conversation of its own. */
++  dotId?: string;
++}
 +const SAVED_DOT = 'opendots-ask-dot';
++const ACCENT: Record<string, string> = {
++  blue: '#7cb8ff',
++  mint: '#7fe3c4',
++  orange: '#ffb072',
++  purple: '#b9a2ff',
++};
 +
 +/**
-+ * The quick-ask bar the island opens with its shortcut: one line to ask a Dot,
-+ * the answer written in place, Enter to follow up. The conversation is a normal
-+ * one, so it is also in the app afterwards.
++ * The quick-ask bar the island opens with its shortcut. The Dot that answers is
++ * there with its face; "/" runs commands, "@" changes Dot, and every answer can
++ * be copied, asked again, passed to another Dot or turned into a focus round.
++ * The conversation is a normal one, so it is also in the app afterwards.
 + */
 +export function AskApp() {
 +  const [dots, setDots] = useState<DotOption[]>([]);
@@ -3964,34 +3995,56 @@ index 0000000..d931002
 +  const [turns, setTurns] = useState<Turn[]>([]);
 +  const [threadId, setThreadId] = useState<string>();
 +  const [busy, setBusy] = useState(false);
-+  const [copied, setCopied] = useState(false);
 +  const [offline, setOffline] = useState(false);
++  const [picked, setPicked] = useState(0);
++  const [closedFor, setClosedFor] = useState<string>();
++  const [note, setNote] = useState('');
 +  const input = useRef<HTMLInputElement>(null);
 +  const answers = useRef<HTMLDivElement>(null);
 +  const running = useRef<AbortController>(undefined);
++  const focus = useFocus();
 +
 +  useEffect(() => {
++    const asked = new URLSearchParams(location.search);
 +    fetch('/api/workspace', { headers: authHeaders() })
 +      .then((response) => response.json())
 +      .then((workspace: { dots?: DotOption[] }) => {
 +        const list = workspace.dots ?? [];
++        const named = asked.get('dot')?.toLowerCase();
++        const wanted = named
++          ? list.find((item) => item.name.toLowerCase().includes(named))
++          : undefined;
 +        setDots(list);
 +        setDot((saved) =>
-+          list.some((item) => item.id === saved) ? saved : (list[0]?.id ?? ''),
++          wanted
++            ? wanted.id
++            : list.some((item) => item.id === saved)
++              ? saved
++              : (list[0]?.id ?? ''),
 +        );
 +      })
 +      .catch(() => setOffline(true));
-+    const focus = () => input.current?.focus();
-+    window.addEventListener('focus', focus);
-+    return () => window.removeEventListener('focus', focus);
++    const typed = asked.get('p');
++    if (typed) setText(typed);
++    const toBar = () => input.current?.focus();
++    window.addEventListener('focus', toBar);
++    return () => window.removeEventListener('focus', toBar);
 +  }, []);
 +  useEffect(() => {
 +    answers.current?.scrollTo({ top: answers.current.scrollHeight });
 +  }, [turns]);
++  useEffect(() => {
++    if (!note) return;
++    const hide = setTimeout(() => setNote(''), 2600);
++    return () => clearTimeout(hide);
++  }, [note]);
 +
-+  const update = (change: (last: Turn) => Turn) =>
-+    setTurns((all) => [...all.slice(0, -1), change(all[all.length - 1])]);
 +  const chosen = dots.find((item) => item.id === dot);
++  const last = turns[turns.length - 1];
++  const palette = closedFor === text ? null : paletteFor(text, dots);
++  const active = palette ? Math.min(picked, palette.length - 1) : 0;
++  const update = (change: (turn: Turn) => Turn) =>
++    setTurns((all) => [...all.slice(0, -1), change(all[all.length - 1])]);
 +  const choose = (id: string) => {
 +    setDot(id);
 +    localStorage.setItem(SAVED_DOT, id);
@@ -4006,77 +4059,199 @@ index 0000000..d931002
 +    setText('');
 +    input.current?.focus();
 +  };
-+  const send = async () => {
-+    const prompt = text.trim();
++  const copyLast = () => {
++    if (!last?.answer)
++      return setNote('Todavía no hay una respuesta para copiar.');
++    void navigator.clipboard
++      .writeText(last.answer)
++      .then(() => setNote('Respuesta copiada.'));
++  };
++  const run = async (order: SimpleCommand) => {
++    if (order === 'nuevo') return reset();
++    if (order === 'copiar') return copyLast();
++    if (order === 'abrir') return void window.open('/', '_blank', 'noreferrer');
++    if (!focus.current) return setNote('No hay un temporizador en marcha.');
++    if (order === 'terminar') {
++      await focus.act('finish');
++      return setNote('Temporizador terminado.');
++    }
++    const paused = !!focus.current.pausedAt;
++    await focus.act(paused ? 'resume' : 'pause');
++    setNote(paused ? 'El temporizador sigue.' : 'Temporizador en pausa.');
++  };
++  const startFocus = async (intention: string) => {
++    const started = await focus.act('start', {
++      minutes: 25,
++      kind: 'focus',
++      intention: intention.replace(/\s+/g, ' ').slice(0, 140),
++    });
++    setNote(
++      started
++        ? 'Foco de 25 min en marcha. La cuenta regresiva está en la isla.'
++        : 'No se pudo empezar el foco.',
++    );
++  };
++
++  const send = async (request?: Request) => {
++    const prompt = (request?.prompt ?? text).trim();
 +    if (!prompt || busy) return;
-+    setText('');
++    if (!request) setText('');
++    const order = request ? null : simpleCommand(prompt);
++    if (order) return run(order);
++    const timer = request ? null : focusCommand(prompt);
++    const target = request?.dotId ?? dot;
++    const fresh = !!request?.dotId && request.dotId !== dot;
++    if (fresh) {
++      setDot(target);
++      localStorage.setItem(SAVED_DOT, target);
++    }
++    const name = dots.find((item) => item.id === target)?.name ?? 'Dot';
 +    setBusy(true);
-+    const timer = focusCommand(prompt);
 +    setTurns((all) => [
 +      ...all,
-+      { prompt, answer: '', dot: timer ? 'Foco' : (chosen?.name ?? 'Dot') },
++      {
++        prompt: request?.label ?? prompt,
++        sent: prompt,
++        answer: '',
++        dot: timer ? 'Foco' : name,
++        local: !!timer,
++      },
 +    ]);
 +    const control = new AbortController();
 +    running.current = control;
 +    try {
 +      if (timer) {
-+        const response = await fetch('/api/focus/start', {
-+          method: 'POST',
-+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
-+          body: JSON.stringify(timer),
-+        });
-+        if (!response.ok)
++        if (!(await focus.act('start', timer)))
 +          throw new Error('No se pudo empezar el temporizador.');
-+        update((last) => ({
-+          ...last,
++        update((turn) => ({
++          ...turn,
 +          answer: `Listo: ${timer.kind === 'break' ? 'descanso' : 'foco'} de ${timer.minutes} min${timer.intention ? ` para **${timer.intention}**` : ''}. La cuenta regresiva está en la isla.`,
 +        }));
 +      } else {
 +        const reply = await ask(
-+          { prompt, ...(threadId ? { threadId } : { dot }) },
++          { prompt, ...(threadId && !fresh ? { threadId } : { dot: target }) },
 +          (delta) =>
-+            update((last) => ({ ...last, answer: last.answer + delta })),
++            update((turn) => ({ ...turn, answer: turn.answer + delta })),
 +          control.signal,
 +        );
 +        setThreadId(reply.threadId);
-+        update((last) => ({ ...last, answer: reply.text || last.answer }));
++        update((turn) => ({ ...turn, answer: reply.text || turn.answer }));
 +      }
 +    } catch (error) {
 +      if (!control.signal.aborted)
-+        update((last) => ({
-+          ...last,
++        update((turn) => ({
++          ...turn,
 +          failed: true,
 +          answer:
 +            error instanceof Error && error.message !== 'Failed to fetch'
 +              ? error.message
 +              : 'No pude hablar con Dots. Fijate que esté abierto (dots.cmd).',
 +        }));
++      // A stopped answer keeps what was written; one that never started goes away.
++      else
++        setTurns((all) =>
++          all[all.length - 1]?.answer ? all : all.slice(0, -1),
++        );
 +    } finally {
 +      setBusy(false);
++      input.current?.focus();
 +    }
 +  };
-+  const last = turns[turns.length - 1];
++  const pick = (item: PaletteItem) => {
++    setPicked(0);
++    if (item.kind === 'dot') {
++      choose(item.key);
++      return setText('');
++    }
++    if (item.takesWords) return setText(`/${item.key} `);
++    setText('');
++    void run(item.key as SimpleCommand);
++  };
 +
++  useEffect(() => {
++    // Alt+1..9: the Dot in that place.
++    const byNumber = (event: KeyboardEvent) => {
++      const wanted =
++        event.altKey && /^[1-9]$/.test(event.key)
++          ? dots[Number(event.key) - 1]
++          : null;
++      if (!wanted) return;
++      event.preventDefault();
++      setDot(wanted.id);
++      localStorage.setItem(SAVED_DOT, wanted.id);
++      setThreadId(undefined);
++    };
++    window.addEventListener('keydown', byNumber);
++    return () => window.removeEventListener('keydown', byNumber);
++  }, [dots]);
++
++  const mood = busy
++    ? last?.answer
++      ? 'talking'
++      : 'thinking'
++    : text
++      ? 'listening'
++      : 'idle';
++  const character = characterFor(dot || undefined);
++  const others = dots.filter((item) => item.id !== dot);
 +  return (
-+    <main className="ask">
++    <main
++      className="ask"
++      style={{ '--dot': ACCENT[character] } as CSSProperties}
++    >
 +      <form
 +        className="ask-bar"
 +        onSubmit={(event) => {
 +          event.preventDefault();
++          if (palette) return pick(palette[active]);
 +          void send();
 +        }}
 +      >
++        <img
++          className={`ask-face ${mood}`}
++          src={`/dots/${character}.png`}
++          alt=""
++          width={36}
++          height={36}
++          draggable={false}
++        />
 +        <input
 +          ref={input}
 +          autoFocus
 +          value={text}
-+          onChange={(event) => setText(event.target.value)}
++          onChange={(event) => {
++            setText(event.target.value);
++            setPicked(0);
++          }}
++          onKeyDown={(event) => {
++            if (
++              palette &&
++              (event.key === 'ArrowDown' || event.key === 'ArrowUp')
++            ) {
++              event.preventDefault();
++              const step = event.key === 'ArrowDown' ? 1 : -1;
++              setPicked((active + step + palette.length) % palette.length);
++            } else if (palette && event.key === 'Tab') {
++              event.preventDefault();
++              pick(palette[active]);
++            } else if (palette && event.key === 'Escape') {
++              event.stopPropagation();
++              setClosedFor(text);
++            } else if (event.key === 'ArrowUp' && !text && last) {
++              event.preventDefault();
++              setText(last.sent);
++            }
++          }}
 +          placeholder={
 +            turns.length
 +              ? 'Seguí la conversación…'
 +              : `Preguntale a ${chosen?.name ?? 'Dots'}…`
 +          }
 +          aria-label="Tu pregunta"
++          role="combobox"
++          aria-expanded={!!palette}
++          aria-controls="ask-palette"
++          aria-autocomplete="list"
 +        />
 +        {busy ? (
 +          <button
@@ -4096,61 +4271,96 @@ index 0000000..d931002
 +            <ArrowUp size={16} />
 +          </button>
 +        )}
++        <div id="ask-palette">
++          {palette && (
++            <Palette
++              items={palette}
++              active={active}
++              onPick={pick}
++              onHover={setPicked}
++            />
++          )}
++        </div>
 +      </form>
 +      <div className="ask-dots" role="tablist" aria-label="Dot que responde">
-+        {dots.map((item) => (
++        {dots.map((item, index) => (
 +          <button
 +            key={item.id}
 +            role="tab"
 +            aria-selected={item.id === dot}
 +            className={item.id === dot ? 'active' : ''}
++            style={{ '--dot': ACCENT[characterFor(item.id)] } as CSSProperties}
++            title={`Alt+${index + 1}`}
 +            onClick={() => choose(item.id)}
 +          >
++            <i aria-hidden="true" />
 +            {item.name}
 +          </button>
 +        ))}
 +      </div>
++      <FocusStrip focus={focus} />
 +      <div className="ask-answers" ref={answers} aria-live="polite">
-+        {turns.length === 0 && (
-+          <p className="ask-empty">
-+            {offline
-+              ? 'Dots no está abierto. Abrilo con dots.cmd y volvé a probar.'
-+              : 'Enter para preguntar. Escribí /foco 25 y lo que vas a hacer para arrancar un temporizador.'}
-+          </p>
-+        )}
-+        {turns.map((turn, index) => (
-+          <article key={index} className={turn.failed ? 'failed' : ''}>
-+            <h2>{turn.prompt}</h2>
-+            {turn.answer ? (
-+              <ReactMarkdown
-+                components={{
-+                  a: (props) => (
-+                    <a {...props} target="_blank" rel="noreferrer" />
-+                  ),
-+                }}
-+              >
-+                {turn.answer}
-+              </ReactMarkdown>
-+            ) : (
-+              <p className="ask-thinking">{turn.dot} está pensando…</p>
-+            )}
-+          </article>
-+        ))}
++        {turns.length === 0 &&
++          (offline ? (
++            <p className="ask-empty">
++              Dots no está abierto. Abrilo con dots.cmd y volvé a probar.
++            </p>
++          ) : (
++            <div className="ask-start">
++              <div className="ask-chips">
++                {starters(chosen?.name ?? '').map((starter) => (
++                  <button
++                    key={starter}
++                    onClick={() => {
++                      if (!starter.endsWith(' '))
++                        return void send({ prompt: starter });
++                      setText(starter);
++                      input.current?.focus();
++                    }}
++                  >
++                    {starter.trim().replace(/:$/, '…')}
++                  </button>
++                ))}
++              </div>
++              <p className="ask-empty">
++                <kbd>/</kbd> comandos · <kbd>@</kbd> otro Dot · <kbd>↑</kbd>{' '}
++                repite lo último
++              </p>
++            </div>
++          ))}
++        {turns.map((turn, index) => {
++          const isLast = index === turns.length - 1;
++          return (
++            <AskTurn
++              key={index}
++              turn={turn}
++              live={busy && isLast}
++              others={others}
++              chips={isLast ? followUps(turn.dot) : []}
++              onChip={(chip) => void send({ prompt: chip })}
++              onRetry={() =>
++                void send({ prompt: turn.sent, label: turn.prompt })
++              }
++              onHandoff={(dotId) =>
++                void send({
++                  prompt: handoff(turn.dot, turn.sent, turn.answer),
++                  label: `De ${turn.dot}: ${turn.prompt}`,
++                  dotId,
++                })
++              }
++              onFocus={() => void startFocus(turn.prompt)}
++            />
++          );
++        })}
 +      </div>
 +      <footer className="ask-foot">
-+        <span>Enter envía · Esc cierra</span>
-+        <button
-+          disabled={!last?.answer}
-+          onClick={() => {
-+            void navigator.clipboard.writeText(last?.answer ?? '').then(() => {
-+              setCopied(true);
-+              setTimeout(() => setCopied(false), 1500);
-+            });
-+          }}
-+        >
-+          {copied ? <Check size={13} /> : <Copy size={13} />}
-+          {copied ? 'Copiado' : 'Copiar'}
-+        </button>
++        <span role="status">
++          {note ||
++            focus.error ||
++            (focus.state?.minutesToday
++              ? `Hoy: ${focus.state.minutesToday} min de foco · Esc cierra`
++              : 'Enter envía · Esc cierra')}
++        </span>
 +        <button disabled={!turns.length} onClick={reset}>
 +          <Plus size={13} />
 +          Nuevo
@@ -4163,12 +4373,242 @@ index 0000000..d931002
 +    </main>
 +  );
 +}
+diff --git a/src/client/ask/AskTurn.tsx b/src/client/ask/AskTurn.tsx
+new file mode 100644
+index 0000000..26397a5
+--- /dev/null
++++ b/src/client/ask/AskTurn.tsx
+@@ -0,0 +1,143 @@
++import { useEffect, useState } from 'react';
++import ReactMarkdown from 'react-markdown';
++import { Check, Copy, Forward, RotateCcw, Timer, X } from 'lucide-react';
++
++export interface Turn {
++  /** What the bar shows as the request. */
++  prompt: string;
++  /** What the Dot was sent, when it is not the same. */
++  sent: string;
++  answer: string;
++  dot: string;
++  failed?: boolean;
++  /** A timer or a command answered it, not a Dot. */
++  local?: boolean;
++}
++
++function Thinking({ dot }: { dot: string }) {
++  const [seconds, setSeconds] = useState(0);
++  useEffect(() => {
++    const tick = setInterval(() => setSeconds((count) => count + 1), 1000);
++    return () => clearInterval(tick);
++  }, []);
++  return (
++    <p className="ask-thinking">
++      <span className="ask-beads" aria-hidden="true">
++        <i />
++        <i />
++        <i />
++      </span>
++      {dot} está pensando
++      <span aria-hidden="true">{seconds >= 3 ? ` · ${seconds} s` : '…'}</span>
++    </p>
++  );
++}
++
++/** One request and its answer, with what can be done with it once it is written. */
++export function AskTurn({
++  turn,
++  live,
++  others,
++  chips,
++  onChip,
++  onRetry,
++  onHandoff,
++  onFocus,
++}: {
++  turn: Turn;
++  /** The answer is still being written. */
++  live: boolean;
++  others: { id: string; name: string }[];
++  /** One-click follow-ups; only the last turn gets them. */
++  chips: string[];
++  onChip: (text: string) => void;
++  onRetry: () => void;
++  onHandoff: (dotId: string) => void;
++  onFocus: () => void;
++}) {
++  const [copied, setCopied] = useState(false);
++  const [passing, setPassing] = useState(false);
++  const ready = !live && !!turn.answer && !turn.local;
++  return (
++    <article className={`${turn.failed ? 'failed' : ''} ${live ? 'live' : ''}`}>
++      <h2>{turn.prompt}</h2>
++      {turn.answer ? (
++        <ReactMarkdown
++          components={{
++            a: (props) => <a {...props} target="_blank" rel="noreferrer" />,
++          }}
++        >
++          {turn.answer}
++        </ReactMarkdown>
++      ) : (
++        <Thinking dot={turn.dot} />
++      )}
++      {ready && passing && (
++        <div className="ask-actions" role="group" aria-label="Pasar a otro Dot">
++          <span>Pasar a</span>
++          {others.map((dot) => (
++            <button
++              key={dot.id}
++              className="solid"
++              onClick={() => {
++                setPassing(false);
++                onHandoff(dot.id);
++              }}
++            >
++              {dot.name}
++            </button>
++          ))}
++          <button aria-label="Cancelar" onClick={() => setPassing(false)}>
++            <X size={13} />
++          </button>
++        </div>
++      )}
++      {ready && !passing && (
++        <div
++          className="ask-actions"
++          role="group"
++          aria-label="Qué hacer con la respuesta"
++        >
++          {!turn.failed && (
++            <button
++              onClick={() => {
++                void navigator.clipboard.writeText(turn.answer).then(() => {
++                  setCopied(true);
++                  setTimeout(() => setCopied(false), 1500);
++                });
++              }}
++            >
++              {copied ? <Check size={13} /> : <Copy size={13} />}
++              {copied ? 'Copiado' : 'Copiar'}
++            </button>
++          )}
++          <button onClick={onRetry}>
++            <RotateCcw size={13} />
++            Reintentar
++          </button>
++          {!turn.failed && others.length > 0 && (
++            <button onClick={() => setPassing(true)}>
++              <Forward size={13} />
++              Pasar a otro Dot
++            </button>
++          )}
++          {!turn.failed && (
++            <button onClick={onFocus}>
++              <Timer size={13} />
++              Foco 25 con esto
++            </button>
++          )}
++        </div>
++      )}
++      {ready && !turn.failed && chips.length > 0 && (
++        <div className="ask-chips">
++          {chips.map((chip) => (
++            <button key={chip} onClick={() => onChip(chip)}>
++              {chip}
++            </button>
++          ))}
++        </div>
++      )}
++    </article>
++  );
++}
+diff --git a/src/client/ask/FocusStrip.tsx b/src/client/ask/FocusStrip.tsx
+new file mode 100644
+index 0000000..3dae26a
+--- /dev/null
++++ b/src/client/ask/FocusStrip.tsx
+@@ -0,0 +1,33 @@
++import { Pause, Play, Square } from 'lucide-react';
++import { focusClock, type FocusControls } from '../useFocus';
++
++/** The running timer, in the bar itself: time left, what it is for, pause and finish. */
++export function FocusStrip({ focus }: { focus: FocusControls }) {
++  const { current, remainingMs, act } = focus;
++  if (!current) return null;
++  const total = current.minutes * 60_000;
++  const done = Math.min(1, Math.max(0, 1 - remainingMs / total));
++  const paused = !!current.pausedAt;
++  const rest = current.kind === 'break';
++  return (
++    <section
++      className={`ask-focus ${rest ? 'rest' : ''} ${paused ? 'paused' : ''}`}
++      aria-label={rest ? 'Descanso en marcha' : 'Foco en marcha'}
++    >
++      <i className="ask-focus-fill" style={{ scale: `${done} 1` }} />
++      <strong>{focusClock(remainingMs)}</strong>
++      <span>
++        {paused ? 'En pausa · ' : ''}
++        {current.intention || (rest ? 'Descanso' : 'Foco')}
++      </span>
++      <button onClick={() => void act(paused ? 'resume' : 'pause')}>
++        {paused ? <Play size={12} /> : <Pause size={12} />}
++        {paused ? 'Seguir' : 'Pausar'}
++      </button>
++      <button onClick={() => void act('finish')}>
++        <Square size={11} />
++        Terminar
++      </button>
++    </section>
++  );
++}
+diff --git a/src/client/ask/Palette.tsx b/src/client/ask/Palette.tsx
+new file mode 100644
+index 0000000..c784a21
+--- /dev/null
++++ b/src/client/ask/Palette.tsx
+@@ -0,0 +1,36 @@
++import type { PaletteItem } from './commands';
++
++/** The list under the bar for "/" commands and "@" Dots. The bar keeps the keyboard. */
++export function Palette({
++  items,
++  active,
++  onPick,
++  onHover,
++}: {
++  items: PaletteItem[];
++  active: number;
++  onPick: (item: PaletteItem) => void;
++  onHover: (index: number) => void;
++}) {
++  return (
++    <ul className="ask-palette" role="listbox" aria-label="Comandos y Dots">
++      {items.map((item, index) => (
++        <li
++          key={item.kind + item.key}
++          role="option"
++          aria-selected={index === active}
++          className={index === active ? 'active' : ''}
++          // Before the bar loses the keyboard.
++          onMouseDown={(event) => {
++            event.preventDefault();
++            onPick(item);
++          }}
++          onMouseEnter={() => onHover(index)}
++        >
++          <b>{item.kind === 'dot' ? `@${item.label}` : item.label}</b>
++          <span>{item.hint}</span>
++        </li>
++      ))}
++    </ul>
++  );
++}
 diff --git a/src/client/ask/ask.css b/src/client/ask/ask.css
 new file mode 100644
-index 0000000..7a99d41
+index 0000000..1fd7637
 --- /dev/null
 +++ b/src/client/ask/ask.css
-@@ -0,0 +1,209 @@
+@@ -0,0 +1,521 @@
 +/* The island's quick-ask window: always dark, like the island it hangs under. */
 +/* theme: fixed .ask */
 +:root {
@@ -4184,8 +4624,8 @@ index 0000000..7a99d41
 +  margin: 0;
 +}
 +body {
-+  background: #0b0b0c;
-+  color: #ececee;
++  background: #000;
++  color: #ededf0;
 +  font:
 +    14px/1.5 'Segoe UI Variable Text',
 +    'Segoe UI',
@@ -4198,16 +4638,28 @@ index 0000000..7a99d41
 +  font: inherit;
 +  color: inherit;
 +}
++button {
++  cursor: pointer;
++}
++::selection {
++  background: color-mix(in srgb, var(--dot) 38%, transparent);
++}
 +.ask {
-+  display: grid;
-+  grid-template-rows: auto auto 1fr auto;
++  /* The Dot that answers tints the caret, the send button and what is live. */
++  --dot: #7cb8ff;
++  --line: #1c1c20;
++  --quiet: #8f8f97;
++  --out: cubic-bezier(0.16, 1, 0.3, 1);
++  display: flex;
++  flex-direction: column;
 +  height: 100%;
 +}
 +.ask-bar {
++  position: relative;
 +  display: flex;
 +  align-items: center;
 +  gap: 10px;
-+  padding: 14px 14px 10px 18px;
++  padding: 12px 14px 10px 14px;
 +}
 +.ask-bar input {
 +  flex: 1;
@@ -4216,79 +4668,248 @@ index 0000000..7a99d41
 +  outline: 0;
 +  background: transparent;
 +  font-size: 17px;
++  caret-color: var(--dot);
 +}
 +.ask-bar input::placeholder {
-+  color: #77777d;
++  color: var(--quiet);
 +}
 +.ask-send {
 +  display: grid;
 +  place-items: center;
++  flex: none;
 +  width: 30px;
 +  height: 30px;
 +  border: 0;
 +  border-radius: 50%;
-+  background: #ececee;
-+  color: #0b0b0c;
-+  cursor: pointer;
++  background: var(--dot);
++  color: #000;
++  transition:
++    background 0.2s var(--out),
++    scale 0.2s var(--out);
++}
++.ask-send:hover:not(:disabled) {
++  scale: 1.08;
++}
++.ask-send:active:not(:disabled) {
++  scale: 0.94;
 +}
 +.ask-send:disabled {
-+  background: #26262a;
-+  color: #6c6c72;
++  background: #1f1f23;
++  color: #6f6f76;
 +  cursor: default;
 +}
++
++/* The Dot itself: it leans in while you type, bobs while it thinks, bounces while it writes. */
++.ask-face {
++  flex: none;
++  width: 36px;
++  height: 36px;
++  object-fit: contain;
++  transform-origin: 50% 85%;
++  transition:
++    rotate 0.35s var(--out),
++    scale 0.35s var(--out);
++  animation: ask-breathe 4.2s ease-in-out infinite;
++  user-select: none;
++}
++.ask-face.listening {
++  rotate: 8deg;
++  scale: 1.06;
++}
++.ask-face.thinking {
++  animation: ask-bob 0.9s ease-in-out infinite;
++}
++.ask-face.talking {
++  animation: ask-talk 0.42s ease-in-out infinite;
++}
++
++.ask-palette {
++  position: absolute;
++  top: calc(100% - 4px);
++  left: 14px;
++  right: 14px;
++  z-index: 2;
++  margin: 0;
++  padding: 5px;
++  list-style: none;
++  border: 1px solid #26262b;
++  border-radius: 12px;
++  background: #0e0e10;
++  box-shadow: 0 14px 30px -10px rgb(0 0 0 / 0.9);
++  animation: ask-drop 0.18s var(--out);
++}
++.ask-palette li {
++  display: flex;
++  align-items: baseline;
++  gap: 12px;
++  padding: 6px 10px;
++  border-radius: 8px;
++  cursor: pointer;
++}
++.ask-palette li.active {
++  background: color-mix(in srgb, var(--dot) 16%, #0e0e10);
++}
++.ask-palette b {
++  font-weight: 500;
++}
++.ask-palette span {
++  margin-left: auto;
++  color: var(--quiet);
++  font-size: 12px;
++}
++
 +.ask-dots {
 +  display: flex;
 +  gap: 6px;
-+  padding: 0 16px 12px;
++  padding: 0 14px 11px;
 +  overflow-x: auto;
 +  scrollbar-width: none;
-+  border-bottom: 1px solid #1f1f23;
++  border-bottom: 1px solid var(--line);
 +}
 +.ask-dots button {
++  display: inline-flex;
++  align-items: center;
 +  flex: none;
-+  padding: 3px 10px;
-+  border: 1px solid #26262a;
++  gap: 6px;
++  padding: 3px 10px 3px 8px;
++  border: 1px solid #26262b;
 +  border-radius: 999px;
 +  background: transparent;
-+  color: #a2a2a9;
++  color: #a6a6ae;
 +  font-size: 12px;
-+  cursor: pointer;
++  transition:
++    color 0.2s var(--out),
++    border-color 0.2s var(--out),
++    background 0.2s var(--out);
++}
++.ask-dots i {
++  width: 7px;
++  height: 7px;
++  border-radius: 50%;
++  background: var(--dot);
++  transition: scale 0.25s var(--out);
 +}
 +.ask-dots button:hover {
-+  color: #ececee;
++  color: #ededf0;
++  border-color: #3a3a41;
++}
++.ask-dots button:hover i,
++.ask-dots button.active i {
++  scale: 1.35;
 +}
 +.ask-dots button.active {
-+  border-color: #ececee;
-+  background: #ececee;
-+  color: #0b0b0c;
++  border-color: color-mix(in srgb, var(--dot) 60%, transparent);
++  background: color-mix(in srgb, var(--dot) 14%, transparent);
++  color: #ededf0;
 +}
++
++.ask-focus {
++  position: relative;
++  display: flex;
++  align-items: center;
++  gap: 10px;
++  padding: 7px 10px 7px 16px;
++  border-bottom: 1px solid var(--line);
++  font-size: 12.5px;
++  overflow: hidden;
++  animation: ask-drop 0.3s var(--out);
++}
++.ask-focus-fill {
++  position: absolute;
++  inset: 0;
++  background: color-mix(in srgb, #ffb072 13%, transparent);
++  transform-origin: left;
++  transition: scale 0.6s linear;
++}
++.ask-focus.rest .ask-focus-fill {
++  background: color-mix(in srgb, #7fe3c4 13%, transparent);
++}
++.ask-focus > :not(i) {
++  position: relative;
++}
++.ask-focus strong {
++  font-variant-numeric: tabular-nums;
++  font-weight: 600;
++  font-size: 14px;
++}
++.ask-focus.paused strong {
++  animation: ask-pulse 1.6s ease-in-out infinite;
++}
++.ask-focus span {
++  flex: 1;
++  min-width: 0;
++  overflow: hidden;
++  color: #b9b9c0;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
 +.ask-answers {
++  flex: 1;
++  min-height: 0;
 +  padding: 14px 18px;
 +  overflow-y: auto;
 +  scrollbar-width: thin;
 +  scrollbar-color: #2e2e33 transparent;
 +}
++.ask-start {
++  display: grid;
++  gap: 14px;
++}
 +.ask-empty,
 +.ask-thinking {
 +  margin: 0;
-+  color: #77777d;
++  color: var(--quiet);
++}
++.ask-empty kbd {
++  padding: 1px 6px;
++  border: 1px solid #2a2a30;
++  border-radius: 5px;
++  background: #101013;
++  color: #c4c4cb;
++  font: inherit;
++  font-size: 12px;
 +}
 +.ask-thinking {
-+  animation: ask-pulse 1.6s ease-in-out infinite;
++  display: flex;
++  align-items: center;
++  gap: 8px;
++}
++.ask-beads {
++  display: inline-flex;
++  gap: 4px;
++}
++.ask-beads i {
++  width: 6px;
++  height: 6px;
++  border-radius: 50%;
++  background: var(--dot);
++  animation: ask-bead 1s ease-in-out infinite;
++}
++.ask-beads i:nth-child(2) {
++  animation-delay: 0.14s;
++}
++.ask-beads i:nth-child(3) {
++  animation-delay: 0.28s;
++}
++.ask-answers article {
++  animation: ask-rise 0.32s var(--out);
 +}
 +.ask-answers article + article {
 +  margin-top: 16px;
 +  padding-top: 14px;
-+  border-top: 1px solid #1f1f23;
++  border-top: 1px solid var(--line);
 +}
 +.ask-answers h2 {
 +  margin: 0 0 6px;
-+  color: #8c8c93;
++  color: var(--quiet);
 +  font-size: 12px;
 +  font-weight: 500;
-+}
-+.ask-answers article > :last-child {
-+  margin-bottom: 0;
++  display: -webkit-box;
++  overflow: hidden;
++  -webkit-box-orient: vertical;
++  -webkit-line-clamp: 2;
++  line-clamp: 2;
 +}
 +.ask-answers p,
 +.ask-answers ul,
@@ -4300,12 +4921,13 @@ index 0000000..7a99d41
 +  padding-left: 20px;
 +}
 +.ask-answers a {
-+  color: #8ecbff;
++  color: var(--dot);
++  text-underline-offset: 3px;
 +}
 +.ask-answers code {
 +  padding: 1px 5px;
 +  border-radius: 5px;
-+  background: #1c1c20;
++  background: #17171a;
 +  font:
 +    12.5px 'Cascadia Code',
 +    Consolas,
@@ -4315,53 +4937,135 @@ index 0000000..7a99d41
 +  margin: 0 0 8px;
 +  padding: 10px 12px;
 +  border-radius: 8px;
-+  background: #151518;
++  background: #101013;
 +  overflow-x: auto;
 +}
 +.ask-answers pre code {
 +  padding: 0;
 +  background: transparent;
 +}
-+.ask-answers .failed p {
++.ask-answers .failed > p {
 +  color: #ff9a8f;
 +}
++/* The writing head, while the answer flows in. */
++.ask-answers
++  article.live
++  > :is(
++    p:not(.ask-thinking),
++    ul,
++    ol,
++    pre,
++    h1,
++    h3,
++    h4,
++    blockquote
++  ):nth-last-child(1)::after {
++  content: '';
++  display: inline-block;
++  width: 7px;
++  height: 14px;
++  margin-left: 3px;
++  border-radius: 2px;
++  background: var(--dot);
++  vertical-align: -2px;
++  animation: ask-pulse 0.9s ease-in-out infinite;
++}
++
++.ask-actions,
++.ask-chips {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: 4px;
++}
++.ask-actions {
++  margin: 8px 0 0 -8px;
++  animation: ask-rise 0.3s var(--out);
++}
++.ask-actions > span {
++  padding-left: 8px;
++  color: var(--quiet);
++  font-size: 12px;
++}
++.ask-actions button,
++.ask-foot button,
++.ask-foot a,
++.ask-focus button {
++  display: inline-flex;
++  align-items: center;
++  gap: 5px;
++  padding: 4px 8px;
++  border: 0;
++  border-radius: 7px;
++  background: transparent;
++  color: #c6c6cd;
++  font-size: 12px;
++  text-decoration: none;
++  transition:
++    background 0.15s var(--out),
++    color 0.15s var(--out);
++}
++.ask-actions button:hover,
++.ask-foot button:hover:not(:disabled),
++.ask-foot a:hover,
++.ask-focus button:hover {
++  background: #1a1a1e;
++  color: #ededf0;
++}
++.ask-actions button.solid {
++  background: #17171a;
++  color: #ededf0;
++}
++.ask-actions button.solid:hover {
++  background: color-mix(in srgb, var(--dot) 24%, #17171a);
++}
++.ask-chips {
++  gap: 6px;
++  margin-top: 10px;
++}
++.ask-chips button {
++  padding: 5px 11px;
++  border: 1px solid #26262b;
++  border-radius: 999px;
++  background: #0b0b0d;
++  color: #d3d3d9;
++  font-size: 12.5px;
++  transition:
++    border-color 0.2s var(--out),
++    background 0.2s var(--out),
++    translate 0.2s var(--out);
++}
++.ask-chips button:hover {
++  border-color: color-mix(in srgb, var(--dot) 65%, transparent);
++  background: color-mix(in srgb, var(--dot) 12%, #0b0b0d);
++  translate: 0 -1px;
++}
++.ask-chips button:active {
++  translate: 0 0;
++}
++
 +.ask-foot {
 +  display: flex;
 +  align-items: center;
 +  gap: 4px;
-+  padding: 8px 12px 10px 18px;
-+  border-top: 1px solid #1f1f23;
-+  color: #6c6c72;
++  padding: 7px 10px 9px 18px;
++  border-top: 1px solid var(--line);
++  color: var(--quiet);
 +  font-size: 12px;
 +}
 +.ask-foot span {
-+  margin-right: auto;
-+}
-+.ask-foot button,
-+.ask-foot a {
-+  display: inline-flex;
-+  align-items: center;
-+  gap: 5px;
-+  padding: 4px 9px;
-+  border: 0;
-+  border-radius: 7px;
-+  background: transparent;
-+  color: #b4b4bb;
-+  font-size: 12px;
-+  text-decoration: none;
-+  cursor: pointer;
-+}
-+.ask-foot button:hover:not(:disabled),
-+.ask-foot a:hover {
-+  background: #1c1c20;
-+  color: #ececee;
++  flex: 1;
++  min-width: 0;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
 +}
 +.ask-foot button:disabled {
-+  color: #4b4b51;
++  color: #55555c;
 +  cursor: default;
 +}
 +:focus-visible {
-+  outline: 1px solid #8ecbff;
++  outline: 1.5px solid var(--dot);
 +  outline-offset: 2px;
 +}
 +.ask-bar input:focus-visible {
@@ -4369,15 +5073,234 @@ index 0000000..7a99d41
 +}
 +@keyframes ask-pulse {
 +  50% {
++    opacity: 0.35;
++  }
++}
++@keyframes ask-breathe {
++  50% {
++    scale: 1.04 0.97;
++  }
++}
++@keyframes ask-bob {
++  0%,
++  100% {
++    translate: 0 0;
++    rotate: -7deg;
++  }
++  50% {
++    translate: 0 -3px;
++    rotate: 7deg;
++  }
++}
++@keyframes ask-talk {
++  50% {
++    scale: 1.07 0.92;
++    translate: 0 1px;
++  }
++}
++@keyframes ask-bead {
++  0%,
++  60%,
++  100% {
++    translate: 0 0;
 +    opacity: 0.45;
++  }
++  30% {
++    translate: 0 -4px;
++    opacity: 1;
++  }
++}
++@keyframes ask-rise {
++  from {
++    opacity: 0;
++    translate: 0 6px;
++  }
++}
++@keyframes ask-drop {
++  from {
++    opacity: 0;
++    translate: 0 -6px;
 +  }
 +}
 +@media (prefers-reduced-motion: reduce) {
-+  .ask-thinking {
-+    animation: none;
++  .ask *,
++  .ask *::after {
++    animation: none !important;
++    transition: none !important;
 +  }
 +}
 +/* theme: end */
+diff --git a/src/client/ask/commands.ts b/src/client/ask/commands.ts
+new file mode 100644
+index 0000000..6a73836
+--- /dev/null
++++ b/src/client/ask/commands.ts
+@@ -0,0 +1,165 @@
++/** What the quick-ask bar offers besides a plain question: commands, Dots by name, ready prompts. */
++export interface PaletteItem {
++  kind: 'command' | 'dot';
++  /** The command name or the Dot id. */
++  key: string;
++  label: string;
++  hint: string;
++  /** A command that needs words after it is written in the bar instead of run. */
++  takesWords?: boolean;
++}
++
++const COMMANDS: PaletteItem[] = [
++  {
++    kind: 'command',
++    key: 'foco',
++    label: '/foco 25 qué vas a hacer',
++    hint: 'Arranca un foco',
++    takesWords: true,
++  },
++  {
++    kind: 'command',
++    key: 'descanso',
++    label: '/descanso 5',
++    hint: 'Arranca un descanso',
++    takesWords: true,
++  },
++  {
++    kind: 'command',
++    key: 'pausa',
++    label: '/pausa',
++    hint: 'Pausa o sigue el temporizador',
++  },
++  {
++    kind: 'command',
++    key: 'terminar',
++    label: '/terminar',
++    hint: 'Termina el temporizador',
++  },
++  {
++    kind: 'command',
++    key: 'nuevo',
++    label: '/nuevo',
++    hint: 'Conversación nueva',
++  },
++  {
++    kind: 'command',
++    key: 'copiar',
++    label: '/copiar',
++    hint: 'Copia la última respuesta',
++  },
++  {
++    kind: 'command',
++    key: 'abrir',
++    label: '/abrir',
++    hint: 'Abre Dots completo',
++  },
++];
++export type SimpleCommand = 'pausa' | 'terminar' | 'nuevo' | 'copiar' | 'abrir';
++
++const plain = (text: string) =>
++  text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
++
++/** The list under the bar while the text is still "/com" or "@nom"; null when it is a question. */
++export function paletteFor(
++  text: string,
++  dots: { id: string; name: string }[],
++): PaletteItem[] | null {
++  if (/^\/\S*$/.test(text)) {
++    const typed = plain(text.slice(1));
++    const found = COMMANDS.filter((item) => item.key.startsWith(typed));
++    return found.length ? found : null;
++  }
++  if (text.startsWith('@')) {
++    const typed = plain(text.slice(1));
++    const found = dots
++      .filter((dot) => plain(dot.name).includes(typed))
++      .map((dot) => ({
++        kind: 'dot' as const,
++        key: dot.id,
++        label: dot.name,
++        hint: `Alt+${dots.indexOf(dot) + 1}`,
++      }));
++    return found.length ? found : null;
++  }
++  return null;
++}
++
++/** "/pausa", "/nuevo"...: a command that is the whole line. */
++export function simpleCommand(text: string): SimpleCommand | null {
++  const match = text.trim().match(/^\/(pausa|terminar|nuevo|copiar|abrir)$/i);
++  return match ? (match[1].toLowerCase() as SimpleCommand) : null;
++}
++
++const STARTERS: [string, string[]][] = [
++  [
++    'coach',
++    [
++      '¿En qué me concentro ahora?',
++      'Partime esto en pasos: ',
++      'Haceme el cierre del día',
++    ],
++  ],
++  [
++    'investigador',
++    [
++      'Compará estas opciones: ',
++      'Buscá datos recientes sobre: ',
++      '¿Qué dice la competencia de: ',
++    ],
++  ],
++  [
++    'redactor',
++    [
++      'Escribí un mensaje para: ',
++      'Corregime este texto: ',
++      'Dame un título para: ',
++    ],
++  ],
++  [
++    'analista',
++    [
++      'Quiero aplicar IA en este proceso: ',
++      '¿Qué tarea mía conviene automatizar?',
++      'Armame el prompt para: ',
++    ],
++  ],
++  ['', ['¿Qué hago primero hoy?', 'Explicame en simple: ', 'Resumime esto: ']],
++];
++const FOLLOW_UPS: [string, string[]][] = [
++  [
++    'coach',
++    [
++      'Arrancá el foco',
++      'Partilo en pasos más chicos',
++      '¿Cómo se ve terminado?',
++    ],
++  ],
++  [
++    'investigador',
++    ['Mostrame las fuentes', 'Resumilo en 3 líneas', '¿Qué opción elegirías?'],
++  ],
++  ['redactor', ['Otra variante', 'Más corto', 'Más formal']],
++  [
++    'analista',
++    [
++      '¿Qué automatizo primero?',
++      'Dame el prompt listo',
++      '¿Cómo mido si mejoró?',
++    ],
++  ],
++  ['', ['Más corto', 'Paso a paso', 'Dame un ejemplo']],
++];
++const pick = (table: [string, string[]][], dot: string) =>
++  (table.find(([word]) => plain(dot).includes(word)) ??
++    table[table.length - 1])[1];
++
++/** Ready prompts for an empty bar; one that ends in ": " is written in the bar to be finished. */
++export const starters = (dot: string) => pick(STARTERS, dot);
++/** One-click answers to a Dot's reply. */
++export const followUps = (dot: string) => pick(FOLLOW_UPS, dot);
++
++/** What a Dot gets when another Dot's answer is passed to it. */
++export function handoff(from: string, prompt: string, answer: string) {
++  return `Vengo de hablar con ${from}. Le pedí: "${prompt}"\n\nRespondió:\n\n${answer}\n\nSeguí desde acá con lo tuyo: decime qué sumarías, qué cambiarías y cuál es el próximo paso.`;
++}
 diff --git a/src/client/ask/main.tsx b/src/client/ask/main.tsx
 new file mode 100644
 index 0000000..194ea6d
@@ -6978,6 +7901,74 @@ index 0000000..0b1db45
 +  /** Today's sessions, newest first. */
 +  recent: FocusRecord[];
 +}
+diff --git a/tests/ask-commands.test.ts b/tests/ask-commands.test.ts
+new file mode 100644
+index 0000000..e54384e
+--- /dev/null
++++ b/tests/ask-commands.test.ts
+@@ -0,0 +1,62 @@
++import { describe, expect, it } from 'vitest';
++import {
++  followUps,
++  handoff,
++  paletteFor,
++  simpleCommand,
++  starters,
++} from '../src/client/ask/commands';
++
++const dots = [
++  { id: 'a', name: 'Asistente' },
++  { id: 'b', name: 'Coach de foco' },
++  { id: 'c', name: 'Analista de procesos' },
++];
++
++describe('the quick-ask palette', () => {
++  it('lists the commands that start with what is typed after "/"', () => {
++    expect(paletteFor('/', dots)?.length).toBe(7);
++    expect(paletteFor('/te', dots)?.map((item) => item.key)).toEqual([
++      'terminar',
++    ]);
++    expect(paletteFor('/zzz', dots)).toBeNull();
++  });
++  it('stops being a command list once the command has words', () => {
++    expect(paletteFor('/foco 25 escribir', dots)).toBeNull();
++  });
++  it('finds a Dot by part of its name, accents or not', () => {
++    expect(paletteFor('@coach', dots)?.map((item) => item.key)).toEqual(['b']);
++    expect(paletteFor('@análisis', dots)).toBeNull();
++    expect(paletteFor('@ANALISTA', dots)?.[0].hint).toBe('Alt+3');
++  });
++  it('leaves a plain question alone', () => {
++    expect(paletteFor('hola @coach', dots)).toBeNull();
++    expect(paletteFor('', dots)).toBeNull();
++  });
++});
++
++describe('commands that are the whole line', () => {
++  it('reads them in any case and ignores the ones that take words', () => {
++    expect(simpleCommand(' /Pausa ')).toBe('pausa');
++    expect(simpleCommand('/foco 25')).toBeNull();
++    expect(simpleCommand('pausa')).toBeNull();
++  });
++});
++
++describe('ready prompts', () => {
++  it('match the Dot by its name and fall back to the general ones', () => {
++    expect(starters('Coach de foco')[0]).toBe('¿En qué me concentro ahora?');
++    expect(followUps('Redactor')).toContain('Otra variante');
++    expect(followUps('Un Dot nuevo')).toEqual([
++      'Más corto',
++      'Paso a paso',
++      'Dame un ejemplo',
++    ]);
++  });
++  it('carry the question and the answer to the next Dot', () => {
++    const text = handoff('Investigador', '¿qué impresora?', 'La A1.');
++    expect(text).toContain('Investigador');
++    expect(text).toContain('"¿qué impresora?"');
++    expect(text).toContain('La A1.');
++  });
++});
 diff --git a/tests/ask-stream.test.ts b/tests/ask-stream.test.ts
 new file mode 100644
 index 0000000..b21735e
