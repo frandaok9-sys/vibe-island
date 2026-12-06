@@ -111,6 +111,15 @@ fn run_window() {
 fn hide(hotkeys: HWND, window: &WebviewWindow) {
     let _ = win32::hotkey::unregister(hotkeys, ESCAPE_ID);
     let _ = window.hide();
+    rest(window, true);
+}
+
+/// The page put away stops drawing and gives memory back; shown again it picks up where it was.
+/// Hidden only, its mascot kept breathing at sixty frames a second: about a seventh of a CPU core
+/// in the GPU process for as long as the island ran (measured 2026-12-06).
+fn rest(window: &WebviewWindow, resting: bool) {
+    let _ = win32::webview_visible::set_visible(window, !resting);
+    let _ = win32::webview_memory::set_low(window, resting);
 }
 
 fn show(hotkeys: HWND, window: &WebviewWindow) {
@@ -120,6 +129,7 @@ fn show(hotkeys: HWND, window: &WebviewWindow) {
         let x = monitor.position().x + ((f64::from(monitor.size().width) - WIDTH * scale) / 2.0) as i32;
         let _ = window.set_position(PhysicalPosition::new(x, monitor.position().y + (TOP * scale) as i32));
     }
+    rest(window, false);
     let _ = window.show();
     let _ = window.set_focus();
     let _ = win32::hotkey::register(hotkeys, ESCAPE_ID, 0, ESCAPE_KEY);
@@ -207,6 +217,7 @@ fn present(hotkeys: HWND, page: Option<Url>) {
         // Clicking elsewhere puts it away, like the island's own panel.
         if matches!(event, WindowEvent::Focused(false)) && own.is_visible().unwrap_or(false) {
             let _ = own.hide();
+            rest(&own, true);
             let _ = message_window::post_message(HWND(hotkeys_window as *mut _), HIDDEN_MESSAGE);
         }
     });
