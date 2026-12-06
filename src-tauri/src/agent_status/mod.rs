@@ -146,7 +146,7 @@ fn read_agent_status(app: AppHandle) -> Result<AgentStatusSnapshot, String> {
         .path()
         .app_data_dir()
         .map_err(|error| format!("Failed to resolve app data directory: {error}"))?;
-    // Read five times a second, so no folder is created here: a missing one reads as no status,
+    // Read twice a second, so no folder is created here: a missing one reads as no status,
     // and the writers create it.
 
     let status_path = app_dir.join(AGENT_STATUS_FILE_NAME);

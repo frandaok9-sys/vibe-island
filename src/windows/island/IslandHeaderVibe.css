@@ -81,7 +81,8 @@
 }
 
 .island__header .island__agent-status-icon--running {
-  animation: island-glyph-think 1.2s ease-in-out infinite;
+  /* Two levels, like the closed island's light (IslandCollapsedBar.css): a frame a second. */
+  animation: island-glyph-think 1.8s step-end infinite;
 }
 
 @keyframes island-glyph-think {

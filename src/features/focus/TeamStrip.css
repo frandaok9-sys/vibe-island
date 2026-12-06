@@ -133,17 +133,19 @@
   color: #04220f;
 }
 
+/* The faces move in steps (eyes shut or open, looking left or right, up or down): a few frames
+   a second rather than sixty, each of which recomposes the island's whole transparent window. */
 @media (prefers-reduced-motion: no-preference) {
   .team-chip--idle .team-chip__face i {
-    animation: team-blink 5.2s var(--chip-delay, 0s) infinite;
+    animation: team-blink 5.2s step-end var(--chip-delay, 0s) infinite;
   }
 
   .team-chip--working .team-chip__face i {
-    animation: team-look 1.6s ease-in-out infinite;
+    animation: team-look 1.6s step-end infinite;
   }
 
   .team-chip--waiting .team-chip__face {
-    animation: team-bob 1.1s ease-in-out infinite;
+    animation: team-bob 1.2s step-end infinite;
   }
 }
 
@@ -155,8 +157,8 @@
 }
 
 @keyframes team-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.15); }
+  0%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.15); }
 }
 
 @keyframes team-look {

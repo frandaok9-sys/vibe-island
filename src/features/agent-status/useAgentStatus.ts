@@ -4,6 +4,13 @@ import { getAgentStatus, type AgentStatusSnapshot } from "./api";
 import { DEFAULT_AGENT_STATUS, listAgentStatuses } from "./status";
 
 /**
+ * How often the status light's file is read. Each read crosses to the native side and back, so
+ * five a second kept three processes awake with nothing happening; a light half a second late
+ * reads the same.
+ */
+const AGENT_STATUS_POLL_MS = 500;
+
+/**
  * Polls agent status and keeps the previous snapshot when nothing the island renders has changed.
  * With `enabled` false (the status light switched off) it stops polling and reports idle.
  */
@@ -57,7 +64,7 @@ export function useAgentStatus(enabled = true) {
     const interval = window.setInterval(() => {
       // A change waits out the island's motion (islandMotion.ts): it re-renders the whole island.
       if (!document.hidden && !isIslandMoving()) void refreshAgentStatus();
-    }, 200);
+    }, AGENT_STATUS_POLL_MS);
     const onVisibility = () => {
       if (!document.hidden && !isIslandMoving()) void refreshAgentStatus();
     };

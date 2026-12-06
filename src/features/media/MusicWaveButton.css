@@ -29,9 +29,8 @@
   opacity: var(--wave-opacity, 0.72);
   transform: scaleY(var(--wave-scale, 0.35));
   transform-origin: 50% 50%;
-  transition:
-    opacity 100ms linear,
-    transform 100ms linear;
+  /* No transition: the bars step five times a second (MusicWaveButton.tsx). Gliding between
+     steps drew sixty frames a second for as long as music played. */
 }
 
 .music-wave-button--volume .music-wave-button__bar {

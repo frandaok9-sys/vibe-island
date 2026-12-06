@@ -77,22 +77,26 @@
   opacity: 0.3;
 }
 
+/* Both move in steps, a frame or two a second: every frame on the closed island recomposes its
+   whole transparent window, and these run for as long as a focus or a Dot's work lasts
+   (IslandCollapsedBar.css has the figures). */
 @media (prefers-reduced-motion: no-preference) {
   .island-focus--focus:not(.island-focus--paused) .island-focus__mark {
-    animation: island-focus-breathe 2.4s ease-in-out infinite;
+    animation: island-focus-breathe 2.4s step-end infinite;
   }
 
+  /* One bead up at a time, each for a third of the beat. */
   .island-dot:not(.island-dot--waiting) i {
-    animation: island-dot-bead 1s ease-in-out infinite;
+    animation: island-dot-bead 1.2s step-end infinite;
   }
 
-  .island-dot i:nth-child(2) { animation-delay: 0.14s; }
-  .island-dot i:nth-child(3) { animation-delay: 0.28s; }
+  .island-dot i:nth-child(2) { animation-delay: 0.4s; }
+  .island-dot i:nth-child(3) { animation-delay: 0.8s; }
 }
 
 @keyframes island-dot-bead {
-  0%, 60%, 100% { translate: 0 0; opacity: 0.45; }
-  30% { translate: 0 -3px; opacity: 1; }
+  0% { translate: 0 -3px; opacity: 1; }
+  33.3%, 100% { translate: 0 0; opacity: 0.45; }
 }
 
 @keyframes island-focus-breathe {

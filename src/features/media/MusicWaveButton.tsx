@@ -129,8 +129,9 @@ export function MusicWaveButton({
       window.clearInterval(interval);
       interval = undefined;
       if (document.hidden) return;
-      // 10 frames a second; the bars' 100ms CSS transition fills in between.
-      interval = window.setInterval(() => setPhase(performance.now() / 260), 100);
+      // Five steps a second and no glide between them: every frame recomposes the island's whole
+      // transparent window, and this runs for as long as music plays.
+      interval = window.setInterval(() => setPhase(performance.now() / 260), 200);
     };
     sync();
     document.addEventListener("visibilitychange", sync);

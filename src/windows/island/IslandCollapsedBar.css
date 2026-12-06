@@ -75,13 +75,14 @@
 
 /* Vibe Island fork: Claude's orange, blinking while it thinks; yellow once it has replied and the
    reply waits to be read (useAgentIndicator); red when it needs you; a failed turn in danger red. */
-/* Only opacity blinks, on its own layer, in six steps a half-beat (about 10 frames a second): the
-   glow fades with it. Animating box-shadow at 60 fps had the transparent island window recomposed
-   every frame while Claude worked, about half a CPU core; this costs about a fifth. */
+/* Only opacity blinks, on its own layer, between two levels 0.9s each: about one recomposed frame
+   a second, and the glow dims with it. Every frame of this light recomposes the island's whole
+   transparent window: a box-shadow animation at 60 fps took about half a CPU core while Claude
+   worked, six steps a half-beat about a tenth (measured 2026-12-06). */
 .island__pulse--agent-running {
   background: var(--color-agent-claude);
   box-shadow: 0 0 14px color-mix(in srgb, var(--color-agent-claude) 72%, transparent);
-  animation: island-pulse-think 1.2s steps(6, jump-none) infinite;
+  animation: island-pulse-think 1.8s steps(1, end) infinite;
   will-change: opacity;
 }
 
