@@ -28,6 +28,12 @@ export type IslandText = {
   shelfCount: (count: number) => string;
   /** Vibe Island fork: the Dots focus round counted down in the collapsed bar (CollapsedFocus.tsx). */
   focusTimer: (title: string, rest: boolean) => string;
+  /** Vibe Island fork: the same round while it is paused. */
+  focusPaused: (title: string) => string;
+  /** Vibe Island fork: a Dot at work, or waiting for the owner, in the collapsed bar (CollapsedDots.tsx). */
+  dotWorking: (title: string, waiting: boolean) => string;
+  /** Vibe Island fork: answers a Dots notice in the ask window (NotificationHistoryPanel.tsx). */
+  dotReply: string;
   layoutEditor: string;
   /** Vibe Island fork: what an app that just started capturing uses (IslandLights.tsx). */
   privacyMicrophone: string;
@@ -64,6 +70,9 @@ export const zhCN: IslandText = {
   calendar: "日历",
   shelfCount: (count) => `文件中转里有 ${count} 个文件`,
   focusTimer: (title, rest) => `${rest ? "休息" : "专注"}：${title}`,
+  focusPaused: (title) => `已暂停：${title}`,
+  dotWorking: (title, waiting) => `${waiting ? "等待你审阅" : "正在处理"}：${title}`,
+  dotReply: "回复 Dots",
   layoutEditor: "布局编辑",
   privacyMicrophone: "麦克风",
   privacyCamera: "摄像头",
@@ -99,6 +108,9 @@ export const en: IslandText = {
   calendar: "Calendar",
   shelfCount: (count) => (count === 1 ? "1 file on the shelf" : `${count} files on the shelf`),
   focusTimer: (title, rest) => `${rest ? "Break" : "Focus"}: ${title}`,
+  focusPaused: (title) => `Paused: ${title}`,
+  dotWorking: (title, waiting) => `${waiting ? "Waiting for your review" : "Working"}: ${title}`,
+  dotReply: "Reply to Dots",
   layoutEditor: "Layout editor",
   privacyMicrophone: "microphone",
   privacyCamera: "camera",

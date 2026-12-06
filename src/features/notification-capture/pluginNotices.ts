@@ -6,7 +6,8 @@ import { noticeAppNamed } from "./noticeApps.ts";
 export type PluginNotice = { pluginId: string; id: string; appName: string; title: string; body: string; receivedAt: number };
 
 /** One row of the island's notices page; a captured notification keeps its id to be removed by it. */
-export type NoticeRow = { key: string; title: string; body: string; receivedAt: number; captureId?: string };
+/** `reply` is set on a Dots notice: what it said, for the ask window to find its conversation. */
+export type NoticeRow = { key: string; title: string; body: string; receivedAt: number; captureId?: string; reply?: string };
 
 /**
  * Vibe Island fork: a plugin's notice named the way the notices page names a captured one. When its
@@ -19,6 +20,11 @@ export function pluginNoticeText(notice: Pick<PluginNotice, "appName" | "title" 
   if (!app) return { title: notice.title || notice.appName, body: notice.body };
   const lead = notice.title.trim();
   return { title: app.name, body: [lead === app.name ? "" : lead, notice.body.trim()].filter(Boolean).join(" · ") };
+}
+
+/** A notice a Dot sent (tools/dots): it can be answered in the ask window. */
+export function isDotsNotice(notice: Pick<PluginNotice, "appName">) {
+  return notice.appName.trim().toLowerCase() === "dots";
 }
 
 /** Unique per notice even if a restarted plugin counts its ids again. */
@@ -34,7 +40,7 @@ export function noticeRows(captured: readonly Captured[], plugins: readonly Plug
   });
   for (const notice of plugins) {
     const key = pluginNoticeKey(notice);
-    if (!dismissed.has(key)) rows.push({ key, ...pluginNoticeText(notice), receivedAt: notice.receivedAt });
+    if (!dismissed.has(key)) rows.push({ key, ...pluginNoticeText(notice), receivedAt: notice.receivedAt, ...(isDotsNotice(notice) ? { reply: notice.title } : {}) });
   }
   return rows.sort((a, b) => b.receivedAt - a.receivedAt);
 }

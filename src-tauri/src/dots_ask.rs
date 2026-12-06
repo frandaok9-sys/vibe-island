@@ -2,10 +2,13 @@
 //! everything and just under the island, with the ask page of the owner's local Dots (OpenDots,
 //! tools/dots); the same shortcut, Esc or clicking elsewhere puts it away. It exists only once the
 //! Dots launcher has written `%LOCALAPPDATA%\VibeIsland\dots\isla.json` (`{"atajo": "Ctrl+Shift+Space",
-//! "url": "http://127.0.0.1:4310/ask.html"}`), so an island without Dots holds no shortcut.
+//! "url": "http://127.0.0.1:4310/ask.html"}`), so an island without Dots holds no shortcut. The island
+//! opens it too (`dots_ask_open`): on the conversation of a working Dot, on a notice to answer, or
+//! as it is for the focus round's controls.
 
 use serde::Deserialize;
 use std::{
+    collections::HashMap,
     env, fs,
     path::PathBuf,
     sync::{Mutex, MutexGuard, OnceLock, PoisonError},
@@ -34,6 +37,12 @@ const ESCAPE_ID: i32 = 0x5341;
 const ESCAPE_KEY: u32 = 0x1B;
 /// Posted when the window was hidden from outside this thread, to give Esc back.
 const HIDDEN_MESSAGE: u32 = WM_APP + 0x64;
+/// Posted by `dots_ask_open`: show the window on the page left in `State::pending`.
+const OPEN_MESSAGE: u32 = WM_APP + 0x65;
+/// What the island may put in the ask page's address: a conversation by its id, the notice whose
+/// conversation to follow, a Dot by name, a request to start from.
+const OPEN_KEYS: [&str; 4] = ["hilo", "seguir", "dot", "p"];
+const OPEN_VALUE_CHARS: usize = 400;
 const WIDTH: f64 = 620.0;
 const HEIGHT: f64 = 440.0;
 /// Logical pixels from the top of the screen: under the island, not over it.
@@ -50,6 +59,8 @@ struct State {
     url: Url,
     shortcut: String,
     window: Option<isize>,
+    /// The page `dots_ask_open` asked for, until the window's thread shows it.
+    pending: Option<Url>,
 }
 
 fn state() -> MutexGuard<'static, Option<State>> {
@@ -70,7 +81,7 @@ fn config() -> Option<(String, Url)> {
 
 pub fn init(app: &AppHandle) {
     let Some((shortcut, url)) = config() else { return };
-    *state() = Some(State { app: app.clone(), url, shortcut, window: None });
+    *state() = Some(State { app: app.clone(), url, shortcut, window: None, pending: None });
     let _ = thread::Builder::new().name("dots-ask".into()).spawn(run_window);
 }
 
@@ -114,12 +125,55 @@ fn show(hotkeys: HWND, window: &WebviewWindow) {
     let _ = win32::hotkey::register(hotkeys, ESCAPE_ID, 0, ESCAPE_KEY);
 }
 
+/// The ask page with the island's request in its address. Unknown keys are dropped and values are
+/// cut short: the page only ever gets what it knows how to read.
+fn page_for(base: &Url, params: &HashMap<String, String>) -> Url {
+    let mut url = base.clone();
+    url.set_query(None);
+    let wanted: Vec<(&str, String)> = OPEN_KEYS
+        .iter()
+        .filter_map(|key| params.get(*key).map(|value| (*key, value.chars().take(OPEN_VALUE_CHARS).collect())))
+        .collect();
+    if !wanted.is_empty() {
+        url.query_pairs_mut().extend_pairs(wanted);
+    }
+    url
+}
+
+/// Opens the ask window from the island, on a conversation, a notice's Dot or a request.
+#[tauri::command]
+pub fn dots_ask_open(params: HashMap<String, String>) -> Result<(), String> {
+    let hotkeys = {
+        let mut state = state();
+        let state = state.as_mut().ok_or("dots:not-configured")?;
+        let hotkeys = state.window.ok_or("dots:not-ready")?;
+        state.pending = Some(page_for(&state.url, &params));
+        hotkeys
+    };
+    // The window lives on the shortcut's thread, which also holds Esc while it shows.
+    message_window::post_message(HWND(hotkeys as *mut _), OPEN_MESSAGE).map_err(|error| error.to_string())
+}
+
+/// The shortcut: shows the window, or puts it away when it is showing.
 fn toggle(hotkeys: HWND) {
-    let Some((app, url)) = state().as_ref().map(|state| (state.app.clone(), state.url.clone())) else { return };
+    present(hotkeys, None);
+}
+
+/// Shows the window on `page`, or toggles it on the page it has when there is none.
+fn present(hotkeys: HWND, page: Option<Url>) {
+    let Some((app, home)) = state().as_ref().map(|state| (state.app.clone(), state.url.clone())) else { return };
     if let Some(window) = app.get_webview_window(WINDOW_LABEL) {
-        if window.is_visible().unwrap_or(false) { hide(hotkeys, &window) } else { show(hotkeys, &window) }
+        match page {
+            Some(page) => {
+                let _ = window.navigate(page);
+                show(hotkeys, &window);
+            }
+            None if window.is_visible().unwrap_or(false) => hide(hotkeys, &window),
+            None => show(hotkeys, &window),
+        }
         return;
     }
+    let url = page.unwrap_or(home);
     let origin = url.origin();
     let built = WebviewWindowBuilder::new(&app, WINDOW_LABEL, WebviewUrl::External(url))
         .title("Dots")
@@ -174,8 +228,50 @@ impl WindowMessages for AskHotkeyWindow {
             HIDDEN_MESSAGE => {
                 let _ = win32::hotkey::unregister(window, ESCAPE_ID);
             }
+            OPEN_MESSAGE => {
+                let page = state().as_mut().and_then(|state| state.pending.take());
+                if page.is_some() {
+                    present(window, page);
+                }
+            }
             _ => return None,
         }
         Some(LRESULT(0))
+    }
+}
+
+macro_rules! tauri_commands {
+    ($next:ident [$($done:tt)*] $($rest:tt)*) => {
+        $next!([$($done)*
+            crate::dots_ask::dots_ask_open,
+        ] $($rest)*)
+    };
+}
+pub(crate) use tauri_commands;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_page_keeps_only_known_keys_and_short_values() {
+        let base = Url::parse("http://127.0.0.1:4310/ask.html?viejo=1").unwrap_or_else(|error| panic!("{error}"));
+        let params = HashMap::from([
+            ("hilo".to_string(), "abc 1".to_string()),
+            ("otra".to_string(), "x".to_string()),
+            ("p".to_string(), "a".repeat(OPEN_VALUE_CHARS + 50)),
+        ]);
+        let page = page_for(&base, &params);
+        let query: HashMap<String, String> = page.query_pairs().into_owned().collect();
+        assert_eq!(query.get("hilo").map(String::as_str), Some("abc 1"));
+        assert_eq!(query.get("p").map(String::len), Some(OPEN_VALUE_CHARS));
+        assert_eq!(query.len(), 2);
+        assert_eq!(page.path(), "/ask.html");
+    }
+
+    #[test]
+    fn no_request_leaves_the_page_as_it_is() {
+        let base = Url::parse("http://127.0.0.1:4310/ask.html").unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(page_for(&base, &HashMap::new()).as_str(), base.as_str());
     }
 }

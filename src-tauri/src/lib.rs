@@ -191,6 +191,7 @@ pub fn run() {
             ; holidays
             ; notification_capture
             ; spotify
+            ; dots_ask
         ))
         .build(context)
         .map(|app| {

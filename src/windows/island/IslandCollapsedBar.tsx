@@ -40,7 +40,7 @@ import { CollapsedTodoContent, type TodoRotationDisplay } from "./CollapsedTodoC
 import { TodoNotebookIcon } from "../../features/todos/icons/TodoNotebookIcon";
 import type { TodoIconDisplay } from "../../features/todos/icons/todoIconSettings";
 import { CollapsedPresence } from "./CollapsedPresence";
-import { CollapsedFocus } from "./CollapsedFocus";
+import { CollapsedDotsSlots } from "./CollapsedDots";
 import type { IslandPage } from "./types";
 import { useWindowDragGesture } from "./useWindowDragGesture";
 import { UsageRing } from "./UsageRing";
@@ -388,7 +388,7 @@ export function IslandCollapsedBar({
         : <CollapsedPresence key={slot} className="island__status-slot" animate={animateWidth}>
           {collapsedLayout.includes(slot) && slots[slot]}
         </CollapsedPresence>)}
-      <CollapsedFocus animate={animateWidth} active={!isExpanded && !isTucked} hidden={Boolean(preview || quotaAlert || batteryAlert)} />
+      <CollapsedDotsSlots animate={animateWidth} active={!isExpanded && !isTucked} hidden={Boolean(preview || quotaAlert || batteryAlert)} />
     </div>
     <CollapsedPresence className="island__collapsed island__collapsed--notice" animate={animateWidth}>
       {reader && preview && noticeReader && <MessageNoticeReader preview={preview} scrolls={noticeReader.scrolls} onOpen={() => openPreview(preview)}

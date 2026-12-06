@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { CheckCheck, X } from "lucide-react";
+import { CheckCheck, Reply, X } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { readJson, writeString } from "../../lib/storage";
+import { openDotsAsk } from "../focus/api";
 import { usePluginNotifications } from "../messages/pluginNotifications";
 import { getNotificationHistory, clearNotificationHistory, removeCaptured, listenCaptureChanged, type Captured } from "./api";
 import { NoticeTile } from "./NoticeTile";
@@ -79,6 +80,12 @@ export function NotificationHistoryPanel() {
                 </span>
                 {row.body && <span className="nh-row__body">{row.body}</span>}
               </div>
+              {row.reply !== undefined && (
+                <button className="icon-button nh-row__remove" type="button" aria-label={t.island.dotReply} title={t.island.dotReply}
+                  onClick={() => { void openDotsAsk({ seguir: row.reply }).catch(() => {}); }}>
+                  <Reply size={14} strokeWidth={1.5} absoluteStrokeWidth />
+                </button>
+              )}
               <button className="icon-button nh-row__remove" type="button" aria-label={`${text.captureRemove}: ${row.title}`}
                 onClick={() => remove(row)}>
                 <X size={14} strokeWidth={1.5} absoluteStrokeWidth />

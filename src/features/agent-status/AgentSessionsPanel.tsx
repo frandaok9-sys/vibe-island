@@ -3,6 +3,8 @@ import { Archive } from "lucide-react";
 import { ArchivedNotice } from "./ArchivedNotice";
 import { useArchiveMotion } from "./useArchiveMotion";
 import { useTranslation } from "../../i18n";
+import { openDotsAsk } from "../focus/api";
+import { dotThread } from "../focus/dotsActivity";
 import { runPluginAction } from "../plugins";
 import type { AgentArchiveMotion, AgentCardEffects, AgentHostDisplay, AgentSessionGroup, AgentSessionSort, AgentSessionView } from "../appearance/types";
 import { AgentSessionCard } from "./AgentSessionCard";
@@ -163,7 +165,10 @@ export function AgentSessionsPanel({
     // A session on another computer runs in a terminal tab or editor window connected to it
     // (a WezTerm SSH tab, VS Code Remote): found by title and folder only, as its process and
     // session id mean nothing here.
-    const opening = session.pluginId ? (session.pluginAction ? runPluginAction(session.pluginId, session.pluginAction).then(() => true) : Promise.resolve(false)) : focusAgentWindow(session.provider, session.cwd, session.title, session.remoteHost ? "" : session.sessionId);
+    const viaPlugin = () => (session.pluginId && session.pluginAction ? runPluginAction(session.pluginId, session.pluginAction).then(() => true) : Promise.resolve(false));
+    // A Dot's turn opens in the ask window, on its conversation; without it, in the browser.
+    const thread = dotThread(session.pluginId, session.sessionId);
+    const opening = thread ? openDotsAsk({ hilo: thread }).then(() => true, viaPlugin) : session.pluginId ? viaPlugin() : focusAgentWindow(session.provider, session.cwd, session.title, session.remoteHost ? "" : session.sessionId);
     void opening
       .then((found) => {
         if (!found) setNotFoundId(session.sessionId);

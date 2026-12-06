@@ -3939,10 +3939,10 @@ index db9fb2a..ca73fa8 100644
    return data as T;
 diff --git a/src/client/ask/AskApp.tsx b/src/client/ask/AskApp.tsx
 new file mode 100644
-index 0000000..d3af6fa
+index 0000000..076fd0c
 --- /dev/null
 +++ b/src/client/ask/AskApp.tsx
-@@ -0,0 +1,430 @@
+@@ -0,0 +1,473 @@
 +import { useEffect, useRef, useState, type CSSProperties } from 'react';
 +import { ArrowUp, ExternalLink, Plus, Square } from 'lucide-react';
 +import { authHeaders } from '../api';
@@ -3965,6 +3965,11 @@ index 0000000..d3af6fa
 +interface DotOption {
 +  id: string;
 +  name: string;
++}
++interface Conversation {
++  id: string;
++  dotId: string;
++  title: string;
 +}
 +/** A request that does not come from what is typed in the bar. */
 +interface Request {
@@ -4008,21 +4013,49 @@ index 0000000..d3af6fa
 +    const asked = new URLSearchParams(location.search);
 +    fetch('/api/workspace', { headers: authHeaders() })
 +      .then((response) => response.json())
-+      .then((workspace: { dots?: DotOption[] }) => {
-+        const list = workspace.dots ?? [];
-+        const named = asked.get('dot')?.toLowerCase();
-+        const wanted = named
-+          ? list.find((item) => item.name.toLowerCase().includes(named))
-+          : undefined;
-+        setDots(list);
-+        setDot((saved) =>
-+          wanted
-+            ? wanted.id
-+            : list.some((item) => item.id === saved)
-+              ? saved
-+              : (list[0]?.id ?? ''),
-+        );
-+      })
++      .then(
++        (workspace: { dots?: DotOption[]; conversations?: Conversation[] }) => {
++          const list = workspace.dots ?? [];
++          const talks = workspace.conversations ?? [];
++          const named = asked.get('dot')?.toLowerCase();
++          // The island opens the bar on a conversation: by its id, or the newest
++          // one of the Dot a notice names ("Redactor terminó").
++          const about = asked.get('seguir')?.toLowerCase();
++          const author = about
++            ? list.find((item) => about.includes(item.name.toLowerCase()))
++            : undefined;
++          const talk = asked.has('hilo')
++            ? talks.find((item) => item.id === asked.get('hilo'))
++            : about !== undefined
++              ? (talks.find((item) => item.dotId === author?.id) ?? talks[0])
++              : undefined;
++          const wanted = talk
++            ? list.find((item) => item.id === talk.dotId)
++            : named
++              ? list.find((item) => item.name.toLowerCase().includes(named))
++              : undefined;
++          if (talk && wanted) {
++            setThreadId(talk.id);
++            setTurns([
++              {
++                prompt: talk.title,
++                sent: '',
++                answer: `Seguís esta conversación con **${wanted.name}**. Escribí arriba y contesta acá.`,
++                dot: wanted.name,
++                local: true,
++              },
++            ]);
++          }
++          setDots(list);
++          setDot((saved) =>
++            wanted
++              ? wanted.id
++              : list.some((item) => item.id === saved)
++                ? saved
++                : (list[0]?.id ?? ''),
++          );
++        },
++      )
 +      .catch(() => setOffline(true));
 +    const typed = asked.get('p');
 +    if (typed) setText(typed);
@@ -4129,7 +4162,17 @@ index 0000000..d3af6fa
 +        }));
 +      } else {
 +        const reply = await ask(
-+          { prompt, ...(threadId && !fresh ? { threadId } : { dot: target }) },
++          {
++            prompt,
++            ...(threadId && !fresh
++              ? { threadId }
++              : {
++                  dot: target,
++                  ...(request?.label
++                    ? { title: request.label.slice(0, 80) }
++                    : {}),
++                }),
++          },
 +          (delta) =>
 +            update((turn) => ({ ...turn, answer: turn.answer + delta })),
 +          control.signal,
@@ -4237,7 +4280,7 @@ index 0000000..d3af6fa
 +            } else if (palette && event.key === 'Escape') {
 +              event.stopPropagation();
 +              setClosedFor(text);
-+            } else if (event.key === 'ArrowUp' && !text && last) {
++            } else if (event.key === 'ArrowUp' && !text && last?.sent) {
 +              event.preventDefault();
 +              setText(last.sent);
 +            }
@@ -5319,7 +5362,7 @@ index 0000000..194ea6d
 +);
 diff --git a/src/client/ask/stream.ts b/src/client/ask/stream.ts
 new file mode 100644
-index 0000000..e87f982
+index 0000000..a34b440
 --- /dev/null
 +++ b/src/client/ask/stream.ts
 @@ -0,0 +1,70 @@
@@ -5336,7 +5379,7 @@ index 0000000..e87f982
 + * as it is written and the promise resolves with the whole reply.
 + */
 +export async function ask(
-+  body: { prompt: string; dot?: string; threadId?: string },
++  body: { prompt: string; dot?: string; threadId?: string; title?: string },
 +  onDelta: (delta: string) => void,
 +  signal: AbortSignal,
 +): Promise<AskReply> {
@@ -7154,7 +7197,7 @@ index 76c3ccd..3e6fe4a 100644
    }
  }
 diff --git a/src/server/index.ts b/src/server/index.ts
-index f9b4f23..fc36c17 100644
+index f9b4f23..1e065ff 100644
 --- a/src/server/index.ts
 +++ b/src/server/index.ts
 @@ -2,6 +2,7 @@ import { webSearchProvider } from './parallel.js';
@@ -7175,7 +7218,7 @@ index f9b4f23..fc36c17 100644
  import {
    agentRunTimeoutMsFromEnv,
    intelligenceApiKeyFromEnv,
-@@ -60,6 +64,52 @@ const config: PlatformConfig = {
+@@ -60,6 +64,53 @@ const config: PlatformConfig = {
    slackDotId: process.env.SLACK_DOT_ID || undefined,
    runtimeUrl: `http://${host === '::1' ? '[::1]' : '127.0.0.1'}:${port}/api/copilotkit`,
    ownerToken,
@@ -7190,7 +7233,7 @@ index f9b4f23..fc36c17 100644
 +const focus = new Focus(join(dirname(database), 'focus.json'), {
 +  changed: (current) =>
 +    island.focus(
-+      current && !current.pausedAt
++      current
 +        ? {
 +            title:
 +              current.intention ||
@@ -7198,6 +7241,7 @@ index f9b4f23..fc36c17 100644
 +            endsAt: current.endsAt,
 +            totalMs: current.minutes * 60_000,
 +            kind: current.kind,
++            ...(current.pausedAt ? { pausedMs: current.remainingMs ?? 0 } : {}),
 +          }
 +        : null,
 +    ),
@@ -7228,7 +7272,7 @@ index f9b4f23..fc36c17 100644
  };
  const platform = new Platform(store, workspace, config);
  const researchConfig = {
-@@ -99,6 +149,7 @@ const app = createApp({
+@@ -99,6 +150,7 @@ const app = createApp({
    ownerToken,
    origin: resolveAppOrigins(process.env.APP_ORIGIN, process.env.NODE_ENV),
    platform,
@@ -7236,7 +7280,7 @@ index f9b4f23..fc36c17 100644
  });
  app.use('*', async (c, next) => {
    c.header('X-Content-Type-Options', 'nosniff');
-@@ -115,6 +166,7 @@ app.get('*', serveStatic({ path: './dist/client/index.html' }));
+@@ -115,6 +167,7 @@ app.get('*', serveStatic({ path: './dist/client/index.html' }));
  const server = serve({ fetch: app.fetch, hostname: host, port }, (info) => {
    console.log(`OpenDots template listening on http://${host}:${info.port}`);
    runner.start();
@@ -7244,7 +7288,7 @@ index f9b4f23..fc36c17 100644
    void platform
      .start()
      .catch((error) =>
-@@ -125,7 +177,10 @@ const server = serve({ fetch: app.fetch, hostname: host, port }, (info) => {
+@@ -125,7 +178,10 @@ const server = serve({ fetch: app.fetch, hostname: host, port }, (info) => {
      );
  });
  const shutdown = createShutdown({
@@ -7258,10 +7302,10 @@ index f9b4f23..fc36c17 100644
      new Promise<void>((resolve, reject) =>
 diff --git a/src/server/island.ts b/src/server/island.ts
 new file mode 100644
-index 0000000..1bd1061
+index 0000000..e1a7bd4
 --- /dev/null
 +++ b/src/server/island.ts
-@@ -0,0 +1,134 @@
+@@ -0,0 +1,136 @@
 +import { readFileSync } from 'node:fs';
 +import { join } from 'node:path';
 +
@@ -7276,6 +7320,8 @@ index 0000000..1bd1061
 +  endsAt: number;
 +  totalMs: number;
 +  kind: 'focus' | 'break';
++  /** Set while the round is paused: what is left of it. */
++  pausedMs?: number;
 +}
 +/** Reserved task id: the island draws it as a countdown, not as an AI task. */
 +const FOCUS_TASK = 'dots-foco';
@@ -7387,9 +7433,9 @@ index 0000000..1bd1061
 +        ? {
 +            id: FOCUS_TASK,
 +            title: current.title,
-+            status: 'running',
++            status: current.pausedMs === undefined ? 'running' : 'waiting',
 +            url: `${this.appUrl}/#/foco`,
-+            detail: `fin=${current.endsAt};total=${current.totalMs};tipo=${current.kind === 'break' ? 'descanso' : 'foco'}`,
++            detail: `fin=${current.endsAt};total=${current.totalMs};tipo=${current.kind === 'break' ? 'descanso' : 'foco'}${current.pausedMs === undefined ? '' : `;pausa=${current.pausedMs}`}`,
 +          }
 +        : { id: FOCUS_TASK, title: 'Foco', status: 'completed' },
 +    );
