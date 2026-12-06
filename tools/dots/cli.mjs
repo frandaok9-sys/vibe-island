@@ -158,7 +158,9 @@ async function pedir(ruta, cuerpo) {
   return datos;
 }
 
-async function principal([orden = "iniciar", ...resto]) {
+async function principal(argumentos) {
+  // Una opción suelta (dots --sin-abrir) también es "iniciar".
+  const [orden, ...resto] = !argumentos.length || argumentos[0].startsWith("--") ? ["iniciar", ...argumentos] : argumentos;
   if (orden === "iniciar") return iniciar({ abrir: !resto.includes("--sin-abrir") });
   if (orden === "estado") return estado();
   if (orden === "parar") return parar();
@@ -176,7 +178,7 @@ async function principal([orden = "iniciar", ...resto]) {
     await pedir("/api/focus/start", { minutes: minutos, intention: resto.join(" ").slice(0, 140), kind: orden === "foco" ? "focus" : "break" });
     return decir(`Listo: ${orden} de ${minutos} min. La cuenta regresiva está en la isla.`);
   }
-  decir(fs.readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 12).map((linea) => linea.replace(/^\/\/ ?/, "")).join("\n"));
+  decir(fs.readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 11).map((linea) => linea.replace(/^\/\/ ?/, "")).join("\n"));
 }
 
 principal(process.argv.slice(2)).catch((error) => {
