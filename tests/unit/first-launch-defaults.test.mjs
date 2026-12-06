@@ -5,8 +5,8 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { DEFAULT_SETTINGS, normalizeSettings } from "../../src/features/appearance/settings.ts";
 import { FIRST_LAUNCH_SETTINGS } from "../../src/features/appearance/index.ts";
-import { loadSettings, migrateMusicPageStyle, migrateVibeFill, migrateVibeFocus, migrateVibeGlass, migrateVibeLook, migrateVibeSimple } from "../../src/features/appearance/storage.ts";
-import { VIBE_FILL_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_GLASS_SETTINGS, VIBE_SIMPLE_SETTINGS } from "../../src/features/appearance/settingsDefaults.ts";
+import { loadSettings, migrateMusicPageStyle, migrateVibeFill, migrateVibeFocus, migrateVibeGlass, migrateVibeLook, migrateVibeSimple, migrateVibeTools } from "../../src/features/appearance/storage.ts";
+import { VIBE_FILL_SETTINGS, VIBE_FOCUS_SETTINGS, VIBE_GLASS_SETTINGS, VIBE_SIMPLE_SETTINGS, VIBE_TOOLS_SETTINGS } from "../../src/features/appearance/settingsDefaults.ts";
 import * as nativePlugins from "../../src/features/plugins/native/storage.ts";
 import * as localStore from "../../src/lib/storage.ts";
 import * as defaults from "../../src/features/onboarding/defaults.ts";
@@ -103,14 +103,14 @@ function startup({ tauri = true, failNative = false } = {}) {
   let tail = Promise.resolve();
   const mocks = {
     "@tauri-apps/api/core": { isTauri: () => tauri },
-    "../../features/appearance/storage.ts": { migrateMusicPageStyle, migrateVibeLook, migrateVibeSimple, migrateVibeFocus, migrateVibeFill, migrateVibeGlass },
+    "../../features/appearance/storage.ts": { migrateMusicPageStyle, migrateVibeLook, migrateVibeSimple, migrateVibeFocus, migrateVibeFill, migrateVibeGlass, migrateVibeTools },
     "../../features/plugins/native/storage.ts": nativePlugins,
     // Its own one-time rule set; covered by the regression page (first-launch-defaults.tsx).
     "../../features/notification-capture/vibeDefaults.ts": { captureNoticesOnce: async () => {} },
     "../../lib/storage.ts": localStore,
     "../../features/clipboard/api.ts": { getClipboardHistory: async () => {
       calls.push(["readClipboard"]);
-      return { items: [], settings: { ...defaults.FIRST_LAUNCH_CLIPBOARD, enabled: true } };
+      return { items: [], settings: { ...defaults.FIRST_LAUNCH_CLIPBOARD, enabled: false } };
     }, setClipboardHistorySettings: async value => {
       calls.push(["clipboard", value]);
       if (failNative) throw new Error("clipboard unavailable");
@@ -151,16 +151,17 @@ test("translation may start first; main applies native defaults once and preserv
   assert.deepEqual([...data], before);
 });
 
-// Vibe Island fork (2026-12-05): an existing profile gets the simpler island once: the settings,
-// Antigravity uninstalled and clipboard history switched off; nothing else native.
-test("old users get the simpler island once; one failed setter does not prevent the other", async () => {
+// Vibe Island fork (2026-12-05): an existing profile gets the simpler island once (the settings and
+// Antigravity uninstalled) and, since the fifth pass, the extra tools: the shelf and translation,
+// the battery and screenshot plugins installed, and clipboard history switched on; nothing else native.
+test("old users get the simpler island and its tools once; one failed setter does not prevent the other", async () => {
   const saved = memoryStorage({ "fly-island-settings": "{}", "fly-island-native-plugins": '["clockWeather","antigravity"]' });
   const old = startup();
   await old.initialize(true);
   // The spread object comes from the startup script's own realm; compare it as data.
-  assert.deepEqual(JSON.parse(JSON.stringify(old.calls)), [["readClipboard"], ["clipboard", { ...defaults.FIRST_LAUNCH_CLIPBOARD, enabled: false }]]);
-  assert.deepEqual(JSON.parse(saved.get("fly-island-settings")), { musicPageStyle: "classic", topEdgeShoulders: true, ...VIBE_SIMPLE_SETTINGS, ...VIBE_FOCUS_SETTINGS, ...VIBE_FILL_SETTINGS, ...VIBE_GLASS_SETTINGS });
-  assert.equal(saved.get("fly-island-native-plugins"), '["clockWeather"]');
+  assert.deepEqual(JSON.parse(JSON.stringify(old.calls)), [["readClipboard"], ["clipboard", { ...defaults.FIRST_LAUNCH_CLIPBOARD, enabled: true }]]);
+  assert.deepEqual(JSON.parse(saved.get("fly-island-settings")), { musicPageStyle: "classic", topEdgeShoulders: true, ...VIBE_SIMPLE_SETTINGS, ...VIBE_FOCUS_SETTINGS, ...VIBE_FILL_SETTINGS, ...VIBE_GLASS_SETTINGS, ...VIBE_TOOLS_SETTINGS });
+  assert.equal(saved.get("fly-island-native-plugins"), '["clockWeather","battery","screenshot"]');
   saved.set("fly-island-native-plugins", '["antigravity"]');
   await old.initialize(true);
   assert.equal(old.calls.length, 2);

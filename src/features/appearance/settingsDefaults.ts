@@ -222,6 +222,15 @@ export const VIBE_GLASS_SETTINGS: Pick<IslandSettings, "material" | "glassBlur" 
   material: "frostedGlass", glassBlur: 85, glassIntensity: 100,
 };
 
+/**
+ * Vibe Island fork (2026-12-06, fifth pass): more tools on the island. The file shelf and the
+ * translation page come back; clipboard history and the screenshot and laptop battery plugins
+ * are switched on alongside (initializeDefaults.ts). Other AI tools still wait in Settings.
+ */
+export const VIBE_TOOLS_SETTINGS: Pick<IslandSettings, "shelfEnabled" | "translationEnabled"> = {
+  shelfEnabled: true, translationEnabled: true,
+};
+
 /** Owner's preferences (2026-11-27), seeded only into a completely new profile. */
 export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   ...DEFAULT_SETTINGS,
@@ -255,4 +264,5 @@ export const FIRST_LAUNCH_SETTINGS: IslandSettings = {
   ...VIBE_FOCUS_SETTINGS,
   ...VIBE_FILL_SETTINGS,
   ...VIBE_GLASS_SETTINGS,
+  ...VIBE_TOOLS_SETTINGS,
 };

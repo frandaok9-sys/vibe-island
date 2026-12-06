@@ -124,11 +124,11 @@ if (!runChecks) {
     await wait(200);
     const expanded = document.querySelector<HTMLElement>(".island__expanded");
     check(Boolean(expanded), "clicking collapsed pill expands the island");
-    // Vibe Island fork: the island opens on the AI agents page; the shelf and translation wait in
-    // Settings, so to-dos, music (and the pages with content) get a dot.
+    // Vibe Island fork: the island opens on the AI agents page; since the fifth pass (more tools)
+    // the shelf, translation and clipboard pages get a dot beside to-dos and music.
     check(expanded?.classList.contains("island--agents") || document.querySelector(".island--agents"), "first expand opens the AI agents page");
     const dots = [".dot-button--shelf", ".dot-button--translation", ".dot-button--clipboard"].filter((selector) => document.querySelector(selector));
-    check(dots.length === 0 && document.querySelector(".dot-button--music"), `the simpler island shows no shelf, translation or clipboard page (${dots.join()})`);
+    check(dots.length === 3 && document.querySelector(".dot-button--music"), `the island shows the shelf, translation and clipboard pages (${dots.join()})`);
     await act(async () => { document.querySelector<HTMLButtonElement>(".dot-button--todo")?.click(); });
     await wait(200);
     const expandedText = document.querySelector<HTMLElement>(".island__expanded")?.textContent ?? "";
