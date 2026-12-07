@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { ajustes, asegurar, carpeta, escribir, escribirJson, leerJson } from "./almacen.mjs";
 import { rutaClaude } from "./claude.mjs";
 import { conectada } from "./isla.mjs";
+import { esNuestro, lineasDeComando, MARCAS } from "./procesos.mjs";
 import { tokenDelPuente } from "./puente.mjs";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -125,9 +126,16 @@ async function estado() {
 
 function parar() {
   const servicio = leerJson("servicio.json", {});
-  for (const [nombre, pid] of Object.entries(servicio.procesos ?? {})) {
+  const procesos = Object.entries(servicio.procesos ?? {});
+  // Solo se apaga lo que sigue siendo nuestro: el número guardado puede ser ya de otro programa.
+  const lineas = lineasDeComando(procesos.map(([, pid]) => pid));
+  for (const [nombre, pid] of procesos) {
+    if (!esNuestro(lineas[pid], MARCAS[nombre])) {
+      decir(`${nombre}: no estaba andando`);
+      continue;
+    }
     const hecho = spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true });
-    decir(`${nombre}: ${hecho.status === 0 ? "apagado" : "no estaba andando"}`);
+    decir(`${nombre}: ${hecho.status === 0 ? "apagado" : "no se pudo apagar"}`);
   }
   escribirJson("servicio.json", { ...servicio, procesos: {} });
 }

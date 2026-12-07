@@ -77,6 +77,7 @@ static class Jarvis {
       if (!primero) return 0;
       salir.Reset();
       try {
+        Contexto.Limpiar();
         Relevar();
         new Thread(Vigia) { IsBackground = true }.Start();
         Piper.Preparar();
@@ -275,16 +276,18 @@ static class Jarvis {
     Isla.Tarea("Jarvis: " + p.Texto, "running");
     if (p.TextoPantalla == null && p.Imagen == null) Contexto.Completar(p);
     string dicho;
-    if (p.AlChat) {
-      dicho = Chat.Pegar(p)
-        ? (C.ChatEnviar ? "Listo, se lo mandé a Claude." : "Te lo dejé en el chat de Claude.")
-        : "No encontré la ventana de Claude abierta.";
-    } else {
-      var r = Cerebro.Preguntar(p);
-      Log("respuesta" + (r.Error ? " (error)" : "") + ": " + r.Texto + (r.Uso != null ? "  [" + r.Uso + "]" : ""));
-      dicho = r.Texto;
-      if (!r.Error) Isla.Aviso(Recortar(p.Texto, 80), r.Texto);
-    }
+    try {
+      if (p.AlChat) {
+        dicho = Chat.Pegar(p)
+          ? (C.ChatEnviar ? "Listo, se lo mandé a Claude." : "Te lo dejé en el chat de Claude.")
+          : "No encontré la ventana de Claude abierta.";
+      } else {
+        var r = Cerebro.Preguntar(p);
+        Log("respuesta" + (r.Error ? " (error)" : "") + ": " + r.Texto + (r.Uso != null ? "  [" + r.Uso + "]" : ""));
+        dicho = r.Texto;
+        if (!r.Error) Isla.Aviso(Recortar(p.Texto, 80), r.Texto);
+      }
+    } finally { Contexto.Olvidar(p); }
     Isla.Tarea("Jarvis: " + p.Texto, "completed");
     Decir(dicho);
     return dicho;

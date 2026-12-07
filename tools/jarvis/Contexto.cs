@@ -63,6 +63,23 @@ static class Contexto {
     }
   }
 
+  /// <summary>Borra la captura del pedido cuando ya se usó: la imagen de tu ventana no queda en el disco.</summary>
+  public static void Olvidar(Pedido p) {
+    if (p == null || p.Imagen == null) return;
+    Borrar(p.Imagen);
+    p.Imagen = null;
+  }
+
+  /// <summary>Al arrancar: lo que una versión anterior o un cierre a medias haya dejado.</summary>
+  public static void Limpiar() {
+    foreach (var nombre in new[] { "pantalla.jpg", "lectura.png", "dictado.wav", "diag.log" }) Borrar(Path.Combine(Jarvis.Home, nombre));
+  }
+
+  static void Borrar(string ruta) {
+    try { if (File.Exists(ruta)) File.Delete(ruta); }
+    catch (Exception ex) { Jarvis.Log("no pude borrar " + Path.GetFileName(ruta) + ": " + ex.Message); }
+  }
+
   static Bitmap Capturar(IntPtr h) {
     RECT r;
     if (h == IntPtr.Zero || (DwmGetWindowAttribute(h, 9, out r, Marshal.SizeOf(typeof(RECT))) != 0 && !GetWindowRect(h, out r))) return null;
@@ -98,16 +115,18 @@ static class Contexto {
     var max = (int)OcrEngine.MaxImageDimension;
     var ruta = Path.Combine(Jarvis.Home, "lectura.png");
     using (var chica = Reducir(foto, max, max)) chica.Save(ruta, ImageFormat.Png);
-    var archivo = Winrt.Esperar(StorageFile.GetFileFromPathAsync(ruta));
-    var flujo = Winrt.Esperar(archivo.OpenAsync(FileAccessMode.Read));
     try {
-      var decodificador = Winrt.Esperar(BitmapDecoder.CreateAsync(flujo));
-      var imagen = Winrt.Esperar(decodificador.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied));
+      var archivo = Winrt.Esperar(StorageFile.GetFileFromPathAsync(ruta));
+      var flujo = Winrt.Esperar(archivo.OpenAsync(FileAccessMode.Read));
       try {
-        var leido = Winrt.Esperar(motor.RecognizeAsync(imagen));
-        return Jarvis.Recortar(string.Join("\n", leido.Lines.Select(l => l.Text)), Jarvis.C.MaxTextoPantalla);
-      } finally { imagen.Dispose(); }
-    } finally { flujo.Dispose(); }
+        var decodificador = Winrt.Esperar(BitmapDecoder.CreateAsync(flujo));
+        var imagen = Winrt.Esperar(decodificador.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied));
+        try {
+          var leido = Winrt.Esperar(motor.RecognizeAsync(imagen));
+          return Jarvis.Recortar(string.Join("\n", leido.Lines.Select(l => l.Text)), Jarvis.C.MaxTextoPantalla);
+        } finally { imagen.Dispose(); }
+      } finally { flujo.Dispose(); }
+    } finally { Borrar(ruta); }
   }
 }
 
