@@ -167,7 +167,7 @@ static class Piper {
   }
 
   /// <summary>Todo lo que no es ASCII va como \uXXXX: así no importa la codificación de la consola.</summary>
-  static string Json(string s) {
+  public static string Json(string s) {
     var sb = new StringBuilder("\"");
     foreach (var c in s) {
       if (c == '"' || c == '\\') sb.Append('\\').Append(c);

@@ -188,7 +188,7 @@ Cómo está armado, de punta a punta:
 | Parte | Qué usa | Internet |
 | --- | --- | --- |
 | **Oído**: espera "Jarvis" | Reconocimiento de voz de Windows con una gramática de pocas frases (es-MX). Ese reconocedor se queda sordo solo a los pocos segundos, así que Jarvis arma un oído nuevo cada 3 segundos de silencio y recién entonces suelta el anterior | No. Nada sale de tu PC mientras espera |
-| **Tu pedido** | Dictado de Windows, recién después de "Jarvis". Sin dictado andan los comandos fijos: "Jarvis, analizá esto", "qué ves", "explicame esto", "resumí esto", "seguí", "llevalo al chat", "callate" | Solo el dictado |
+| **Tu pedido** | Recién después de "Jarvis" graba lo que decís (corta sola cuando terminás), lo pasa a texto con **Whisper** en tu PC y borra la grabación. Sin Whisper instalado usa el dictado en línea de Windows. Sin dictado andan los comandos fijos: "Jarvis, analizá esto", "qué ves", "explicame esto", "resumí esto", "seguí", "llevalo al chat", "callate" | Solo el dictado |
 | **Ojos**, solo si hace falta | Siempre el título de la ventana al frente (pocas palabras). El texto de esa ventana con el OCR de Windows cuando pedís analizar, explicar o resumir. Una captura chica (1280 px) solo si preguntás por la pantalla o una imagen | No |
 | **Cerebro** | Tu Claude por Claude Code (la que trae la app, misma cuenta y plan, sin API aparte). Haiku por defecto; "a fondo" o "pensalo bien" usa Sonnet. Sistema corto, sin MCP ni skills, solo la herramienta Read: así gasta pocos tokens | Sí |
 | **Respuesta** | Una voz Piper (neuronal, ver abajo) o la de Windows (Sabina), y un aviso "Jarvis" en la isla | No |
@@ -204,7 +204,7 @@ Primera vez:
    C:\dev\vibe-island\tools\jarvis\jarvis.cmd --login
    ```
 
-2. Para preguntas libres, prendé **Configuración → Privacidad y seguridad → Voz → Reconocimiento de voz en línea**. Sin eso andan los comandos fijos.
+2. Para preguntas libres corré `tools\jarvis\voces.cmd` una vez: instala Whisper (faster-whisper, modelo `small`, unos 540 MB) junto a las voces. No usa internet al dictar y tarda unos 3 segundos por pregunta. La alternativa es el dictado en línea de Windows (**Configuración → Privacidad y seguridad → Voz → Reconocimiento de voz en línea**), que en esta PC falla apenas detecta voz. Sin ninguno de los dos andan los comandos fijos. `jarvis.cmd --dictar` graba una pregunta y muestra cómo la entendió.
 3. Fijate qué tiene listo y calibrá el oído: con `--oir` decí "Jarvis" un par de veces y mirá la confianza. `confianza_minima` arranca en 0 (vale todo lo que Windows no descarta: un "Jarvis" bien dicho puntúa entre 0,01 y 0,86); subila si salta con ruido, o agregá en `palabras` cómo lo pronunciás si no te toma.
 
    ```powershell
@@ -221,7 +221,7 @@ Primera vez:
 
    `--salir` lo apaga. Para que arranque con Windows, poné un acceso directo a `tools\jarvis\bin\jarvis.exe` en `shell:startup` (directo al .exe: no abre ninguna ventana).
 
-Se configura en `%LOCALAPPDATA%\VibeIsland\jarvis.json` (se crea solo): `palabras`, `confianza_minima`, `modelo` y `modelo_a_fondo`, `voz`, `velocidad_voz`, `hablar`, `max_texto_pantalla`, `chat_enviar` y `claude` (la ruta a claude.exe, si no la encuentra sola). Cada pedido y los tokens que usó quedan en `%LOCALAPPDATA%\VibeIsland\jarvis\jarvis.log`.
+Se configura en `%LOCALAPPDATA%\VibeIsland\jarvis.json` (se crea solo): `palabras`, `confianza_minima`, `dictado` (`auto` o `windows`), `umbral_voz` (qué tan fuerte tiene que sonar el micrófono, de 0 a 1, para contar como voz; 0,045), `modelo` y `modelo_a_fondo`, `voz`, `velocidad_voz`, `hablar`, `max_texto_pantalla`, `chat_enviar` y `claude` (la ruta a claude.exe, si no la encuentra sola). Cada pedido y los tokens que usó quedan en `%LOCALAPPDATA%\VibeIsland\jarvis\jarvis.log`.
 
 **Voces.** Además de las de Windows hay tres voces Piper, neuronales y sin internet, del repo [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices). `es_ES-davefx-medium` es la "estilo Jarvis": un hombre calmo y formal, un poco más lento (no imita a ningún actor). `es_MX-ald-medium` es un hombre mexicano y `es_AR-daniela-high` una mujer argentina. `voces.cmd` baja el motor ([piper-tts](https://github.com/OHF-Voice/piper1-gpl) en su propio Python) y las voces a `tools\jarvis\voces\`, unos 400 MB que no se suben al repo. Se elige con `"voz": "piper:es_ES-davefx-medium"`; `velocidad_voz` va de -10 a 10, y en negativo es más lenta. Si Piper falla, esa frase la dice la voz de Windows.
 

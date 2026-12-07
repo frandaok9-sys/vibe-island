@@ -69,6 +69,7 @@ static class Jarvis {
     Contexto.Preparar();
     Directory.CreateDirectory(Home);
     C = Config.Cargar(Path.Combine(Base, "jarvis.json"));
+    Grabadora.Voz = (float)C.UmbralVoz;
     if (args.Length > 0) return Comandos.Ejecutar(args);
 
     bool primero;
@@ -89,6 +90,7 @@ static class Jarvis {
       salir.WaitOne();
       Isla.Voz("");
       Piper.Apagar();
+      Whisper.Apagar();
       Log("chau");
       return 0;
     }
@@ -245,6 +247,7 @@ static class Jarvis {
     Silenciar();
     Piper.Preparar();
     var escucha = i == Intento.Escuchar || i == Intento.Seguir;
+    if (escucha) Whisper.Preparar();
     Isla.Voz(escucha ? "escuchando" : "pensando");
     Sonar("Speech On");
     Pedido p;
@@ -287,7 +290,18 @@ static class Jarvis {
     return dicho;
   }
 
-  static string Dictar() {
+  public static string Dictar() {
+    if (Whisper.Activo) {
+      var wav = Path.Combine(Home, "dictado.wav");
+      try {
+        if (!Grabadora.Grabar(wav, 7, 1.4, 25)) { Log("dictado: no oí ninguna pregunta"); return ""; }
+        Isla.Voz("pensando");
+        var texto = Whisper.Texto(wav);
+        if (texto != null) { Log("dictado (Whisper): \"" + texto + "\""); return texto; }
+        Decir("No pude pasar a texto lo que dijiste. Probá de nuevo.");
+        return "";
+      } finally { try { File.Delete(wav); } catch { } }
+    }
     if (dictado == null) {
       dictado = new SpeechRecognizer(new Lang(C.Idioma));
       dictado.Constraints.Add(new SpeechRecognitionTopicConstraint(SpeechRecognitionScenario.Dictation, "dictado"));

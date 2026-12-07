@@ -253,8 +253,10 @@ static class Chat {
 class Config {
   public string[] Palabras = { "Jarvis", "Yarvis", "Sharvis" };
   public string Idioma = "es-MX", Modelo = "haiku", ModeloAFondo = "sonnet", Voz = "", Claude = "";
+  // "auto": Whisper local si está instalado (voces.cmd) y, si no, el dictado en línea de Windows. "windows": siempre el de Windows.
+  public string Dictado = "auto";
   // 0: vale todo lo que Windows no descarta. Un "Jarvis" bien dicho puntúa entre 0,01 y 0,86.
-  public double Confianza = 0;
+  public double Confianza = 0, UmbralVoz = 0.045;
   public bool Hablar = true, ChatEnviar = false;
   public int MaxTextoPantalla = 3000, Velocidad = 1;
 
@@ -262,6 +264,7 @@ class Config {
   ""palabras"": [""Jarvis"", ""Yarvis"", ""Sharvis""],
   ""idioma"": ""es-MX"",
   ""confianza_minima"": 0,
+  ""dictado"": ""auto"",
   ""modelo"": ""haiku"",
   ""modelo_a_fondo"": ""sonnet"",
   ""voz"": """",
@@ -288,7 +291,9 @@ class Config {
       c.ModeloAFondo = Cadena(d, "modelo_a_fondo", c.ModeloAFondo);
       c.Voz = Cadena(d, "voz", c.Voz);
       c.Claude = Cadena(d, "claude", c.Claude);
+      c.Dictado = Cadena(d, "dictado", c.Dictado).Trim().ToLowerInvariant();
       if (d.TryGetValue("confianza_minima", out v)) c.Confianza = Convert.ToDouble(v);
+      if (d.TryGetValue("umbral_voz", out v)) c.UmbralVoz = Convert.ToDouble(v);
       if (d.TryGetValue("hablar", out v) && v is bool) c.Hablar = (bool)v;
       if (d.TryGetValue("chat_enviar", out v) && v is bool) c.ChatEnviar = (bool)v;
       if (d.TryGetValue("max_texto_pantalla", out v)) c.MaxTextoPantalla = Convert.ToInt32(v);

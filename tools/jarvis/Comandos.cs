@@ -17,6 +17,7 @@ static class Comandos {
       case "decir": return Decir(resto);
       case "voces": return Voces();
       case "pregunta": return Pregunta(resto);
+      case "dictar": return Dictar(resto);
       case "oir": return Oir(resto.Count > 0 ? int.Parse(resto[0]) : 20);
       case "login": return Login();
       case "salir": return Salir();
@@ -28,6 +29,7 @@ static class Comandos {
     Escribir("Jarvis para Vibe Island. Sin argumentos queda escuchando, sin ventana.");
     Escribir("  --estado             qué tiene listo y qué falta");
     Escribir("  --oir [segundos]     muestra lo que oye y con qué confianza (para calibrar)");
+    Escribir("  --dictar [umbral]    graba una pregunta y muestra cómo la pasó a texto y qué tan fuerte llegó tu voz");
     Escribir("  --pregunta TEXTO     le pregunta a Claude como si se lo dijeras (--leer, --pantalla, --a-fondo,");
     Escribir("                       --seguir, --chat, --esperar N para cambiar de ventana antes, --hablar)");
     Escribir("  --decir TEXTO        prueba la voz (--voz NOMBRE para probar otra sin cambiarla)");
@@ -43,9 +45,9 @@ static class Comandos {
     Escribir("Palabras:       " + string.Join(", ", c.Palabras) + "  (confianza mínima " + c.Confianza + ")");
     var gramaticas = SpeechRecognizer.SupportedGrammarLanguages.Select(l => l.LanguageTag).ToList();
     Escribir("Oído (" + c.Idioma + "):   " + (gramaticas.Contains(c.Idioma) ? "listo, sin internet" : "falta el paquete de voz; hay: " + string.Join(", ", gramaticas)));
-    Escribir("Dictado libre:  " + (DictadoEnLinea()
+    Escribir("Dictado libre:  " + (Whisper.Estado() ?? (DictadoEnLinea()
       ? "listo (Windows, en línea; solo después de \"Jarvis\")"
-      : "apagado: Configuración > Privacidad y seguridad > Voz > Reconocimiento de voz en línea. Sin eso andan los comandos fijos."));
+      : "apagado: corré voces.cmd (Whisper, sin internet) o prendé Configuración > Privacidad y seguridad > Voz > Reconocimiento de voz en línea. Sin eso andan los comandos fijos.")));
     var ocr = OcrEngine.TryCreateFromLanguage(new Lang(c.Idioma)) ?? OcrEngine.TryCreateFromUserProfileLanguages();
     Escribir("Leer ventana:   " + (ocr != null ? "listo (" + ocr.RecognizerLanguage.LanguageTag + ", sin internet)" : "no hay OCR de Windows para " + c.Idioma));
     var exe = Cerebro.Ruta();
@@ -81,6 +83,17 @@ static class Comandos {
     Escribir("Escuchando " + segundos + " s. Decí \"" + Jarvis.C.Palabras[0] + "\" o \"" + Jarvis.C.Palabras[0] + " analizá esto\"...");
     Thread.Sleep(segundos * 1000);
     try { Winrt.Esperar(oido.ContinuousRecognitionSession.StopAsync(), 3000); } catch { }
+    return 0;
+  }
+
+  static int Dictar(List<string> resto) {
+    if (resto.Count > 0) Grabadora.Voz = float.Parse(resto[0].Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
+    Escribir("Hablá ahora. Corta sola cuando terminás.");
+    var reloj = System.Diagnostics.Stopwatch.StartNew();
+    var texto = Jarvis.Dictar();
+    Escribir("\"" + texto + "\"  (" + reloj.Elapsed.TotalSeconds.ToString("0.0") + " s en total; pico del micrófono " +
+      Grabadora.PicoMaximo.ToString("0.000") + ", cuenta como voz desde " + Grabadora.Voz.ToString("0.000") + ")");
+    Whisper.Apagar();
     return 0;
   }
 
