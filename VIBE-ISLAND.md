@@ -49,6 +49,7 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | **Ventanas guardadas, más seguras**: la ventana se anota en el disco antes de esconderla (si la isla se cierra en ese instante, la devuelve al volver) y se reconoce también por la hora en que arrancó su programa, para no mostrar la ventana de otro después de reiniciar Windows | `src-tauri/src/island/parked_windows.rs` |
 | **Modo juego sin sonidos de avisos**, menú de la imagen fijada y de la bandeja en español, y "Vibe Island" en el mensaje que ve Claude cuando rechazás un permiso | `notification-capture/useNotificationCapture.ts`, `screenshot/mod.rs`, `tray.rs`, `agent_approval/decision.rs` |
 | **`dots parar` solo apaga lo suyo**: comprueba que el proceso guardado siga siendo el puente u OpenDots antes de cerrarlo (después de reiniciar, ese número puede ser de otro programa). **Jarvis borra las capturas** de tu ventana apenas las usa | `tools/dots/procesos.mjs`, `tools/jarvis/Contexto.cs` |
+| **Un solo comando, `vibe`**: prende, apaga y muestra el estado de la isla, Jarvis, Dots y ventas, y con `vibe instalar` los deja arrancando con Windows, sin ventana | `tools/vibe/vibe.mjs`, `tools/vibe/partes.mjs` |
 
 **Lo que sigue llamándose fly-island por dentro, a propósito**: el identificador `com.flyisland.app` (ahí viven tus ajustes y la sesión del WebView; cambiarlo sería empezar de cero), el ejecutable `fly-island.exe` (`mainBinaryName`; por eso aparece así en *Detalles* del Administrador de tareas), las claves `fly-island-*`, los hooks y la regla que se instalan en Claude Code, la etiqueta `app: "fly-island"` de las copias de seguridad (si no, tus copias viejas no se podrían importar), el valor `Fly Island` del inicio con Windows y las notas de `docs/releases/`. Nada de eso se ve en el uso normal.
 
@@ -70,6 +71,25 @@ pnpm tauri build --bundles nsis   # instalador (unos 20 min la primera vez)
 Instalador: `src-tauri\target\release\bundle\nsis\fly-island_3.6.4_x64-setup.exe`. El ejecutable suelto, sin instalar: `src-tauri\target\release\fly-island.exe`. Mantiene el nombre y el identificador de fly-island (`com.flyisland.app`), así que comparte datos y ajustes con un fly-island original si lo tuvieras instalado.
 
 El proyecto vive en `C:\dev\vibe-island` y no en el Escritorio a propósito: el Escritorio está en OneDrive, y `node_modules` + `target` son gigas que OneDrive sincronizaría todo el tiempo.
+
+## Todo junto: el comando `vibe`
+
+La isla, Jarvis, Dots y el vigilante de ventas se prenden y se apagan con un solo comando (o con doble clic en `vibe.cmd`, que prende lo que esté apagado):
+
+```powershell
+C:\dev\vibe-island\tools\vibe\vibe.cmd estado
+C:\dev\vibe-island\tools\vibe\vibe.cmd arrancar
+C:\dev\vibe-island\tools\vibe\vibe.cmd parar
+C:\dev\vibe-island\tools\vibe\vibe.cmd reiniciar jarvis
+C:\dev\vibe-island\tools\vibe\vibe.cmd instalar
+C:\dev\vibe-island\tools\vibe\vibe.cmd quitar
+```
+
+- **`arrancar`** prende solo lo que falta, en orden: la isla (el `fly-island.exe` más nuevo, el compilado acá o el instalado), Jarvis (lo vuelve a compilar si cambió algún `.cs`), Dots (sin abrir el navegador) y ventas. Ventas se prende solo si tiene algo listo para vigilar: con Mercado Libre sin autorizar o Tienda Nube sin token te lo dice y no arranca.
+- **`parar`** apaga en el orden inverso. Solo toca procesos que reconoce como propios: `fly-island.exe`, el `jarvis.exe` de `tools\jarvis\bin`, el Python que corre `tools\ventas\ventas.py`, y lo que Dots anotó como suyo.
+- Después de `arrancar`, `parar` o `reiniciar` podés nombrar partes (`isla`, `jarvis`, `dots`, `ventas`) para tocar solo esas.
+- **`instalar`** deja un único acceso, `Vibe Island.lnk`, en el inicio de Windows (`shell:startup`). Corre `vibe arrancar` sin ninguna ventana al iniciar sesión, y reemplaza el acceso viejo que arrancaba solo a Jarvis. **`quitar`** lo saca. No toca el registro ni la opción "Iniciar con Windows" de la isla: si además prendés esa opción no pasa nada, la isla no se abre dos veces.
+- Lo que va pasando en cada arranque queda en `%LOCALAPPDATA%\VibeIsland\vibe.log`.
 
 ## Recibir WhatsApp, Mercado Libre y Tienda Nube en la isla
 
@@ -172,7 +192,7 @@ La primera vez solo anota lo que ya había, para no llenarte la isla; desde ahí
    C:\dev\vibe-island\tools\ventas\ventas.cmd
    ```
 
-   Sin argumentos corre sin ventana. Para que arranque con Windows, poné un acceso directo a `ventas.cmd` en `shell:startup`. Lo que va pasando queda en `%LOCALAPPDATA%\VibeIsland\ventas.log`.
+   Sin argumentos corre sin ventana. Para que arranque con Windows, usá [`vibe instalar`](#todo-junto-el-comando-vibe). Lo que va pasando queda en `%LOCALAPPDATA%\VibeIsland\ventas.log`.
 
 ## Spotify: corazón y dispositivos
 
@@ -239,7 +259,7 @@ C:\dev\vibe-island\tools\jarvis\jarvis.cmd --voces
 C:\dev\vibe-island\tools\jarvis\jarvis.cmd --decir --voz piper:es_AR-daniela-high Hola, soy Jarvis.
 ```
 
-Se compila con el C# que ya trae Windows (`tools\jarvis\build.cmd`; `jarvis.cmd` lo hace solo la primera vez). Después de actualizar el fork, corré `build.cmd` de nuevo.
+Se compila con el C# que ya trae Windows (`tools\jarvis\build.cmd`; `jarvis.cmd` lo hace solo la primera vez). Después de actualizar el fork, `vibe reiniciar jarvis` lo compila de nuevo (o corré `build.cmd`).
 
 Nota: el manifiesto del plugin solo admite textos `zh-CN` y `en`, y la isla usa `en` para el español; en este fork ese campo lleva el texto en español.
 
@@ -293,4 +313,4 @@ Levanta el puente (`127.0.0.1:47340`), compila OpenDots si cambió, lo levanta (
 - **La isla**: Dots le habla por el webhook local. El foco viaja como una tarea reservada, `dots-foco`, con la hora de fin; la isla no la lista como sesión y dibuja la cuenta regresiva (`features/focus/focusSession.ts`, `CollapsedFocus.tsx`). El atajo y la ventana de preguntar están en `src-tauri/src/dots_ask.rs`: la isla los activa solo si existe `%LOCALAPPDATA%\VibeIsland\dots\isla.json` (lo escribe `dots.cmd`, con `atajo` y `url`), y la ventana solo acepta una página de esta PC. La lista de Dots viaja igual, como la tarea reservada `dots-equipo` (nombres separados por `|`, cada minuto), y con ella la isla arma la tira del equipo (`features/focus/team.ts`, `TeamStrip.tsx`); los colores van por posición, la misma lista en la isla y en OpenDots (`ask/commands.ts`).
 - **Ajustes** (`%LOCALAPPDATA%\VibeIsland\dots\ajustes.json`, todos opcionales): `puerto` del puente, `modelo` por defecto, `claude` (ruta a `claude.exe` si no lo encuentra), `opendots` (dirección), `carpeta` (dónde está clonado OpenDots) y `atajo` (por defecto `Ctrl+Shift+Space`; `Ctrl+Alt+Space`, el de Nusa, en Windows ya lo usa la app de Claude). Si otro programa ya tiene el atajo, la isla no puede tomarlo: elegí otro acá y reiniciá Dots y la isla.
 
-Para dejarlo siempre listo, poné un acceso directo a `dots.cmd` en `shell:startup` con el argumento `--sin-abrir`.
+Para dejarlo siempre listo, usá [`vibe instalar`](#todo-junto-el-comando-vibe): prende Dots junto con la isla al iniciar sesión, sin abrir el navegador.

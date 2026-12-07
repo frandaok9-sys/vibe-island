@@ -10,6 +10,7 @@ Es un fork personal de [fly-island](https://github.com/flyl1u/fly-island), de fl
 - **Jarvis**: asistente de voz. Decís "Jarvis" y le preguntás a Claude sobre la ventana que tenés adelante. El dictado corre en la PC con Whisper.
 - **Dots**: compañeros de IA (OpenDots) sobre tu Claude Code, con una ventana de preguntas en `Ctrl+Shift+Espacio`.
 - **Ventas en vivo**: avisos de ventas y preguntas de Mercado Libre y Tienda Nube.
+- **Un solo comando**: `tools\vibe\vibe.cmd` prende, apaga y muestra todo junto, y con `vibe instalar` arranca con Windows.
 
 Todo está explicado, con los pasos para instalarlo, en [VIBE-ISLAND.md](VIBE-ISLAND.md).
 

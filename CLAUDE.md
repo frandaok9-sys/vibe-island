@@ -12,7 +12,7 @@ Fork personal de fly-island (Tauri 2 + React 19 + Rust, GPL-3.0). La rama de tra
 ## Dónde está cada cosa
 
 - [VIBE-ISLAND.md](VIBE-ISLAND.md): qué cambia el fork, cómo instalar cada parte. Cada cambio visible se anota ahí.
-- `tools/jarvis` (C#, se compila con `build.cmd`), `tools/dots` (Node), `tools/ventas` (Python), `plugins/island-webhook` (Rust).
+- `tools/jarvis` (C#, se compila con `build.cmd`), `tools/dots` (Node), `tools/ventas` (Python), `plugins/island-webhook` (Rust). `tools/vibe` (Node) los prende y apaga juntos: una parte nueva se suma en `vibe.mjs` (`PARTE`) y en `partes.mjs`.
 - Un texto nuevo de la isla va en los cinco idiomas; `src/i18n/locales/es.ts` es el que más importa.
 
 ## Antes de dar algo por terminado
