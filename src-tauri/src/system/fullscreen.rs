@@ -190,7 +190,7 @@ fn read(app: &AppHandle, tracker: &mut Tracker) -> Observation {
 
 pub(crate) fn start(app: &AppHandle) {
     let app = app.clone();
-    thread::spawn(move || {
+    let _ = thread::Builder::new().name("island-fullscreen".into()).spawn(move || {
         let mut previous = None;
         let mut tracker = Tracker::default();
         loop {

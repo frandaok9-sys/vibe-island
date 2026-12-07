@@ -37,7 +37,7 @@ pub(super) fn wake_monitor_follow() {
 
 pub(crate) fn start_monitor_follow_loop(window: WebviewWindow) {
     super::diagnostics::track_topology(window.clone());
-    thread::spawn(move || {
+    let _ = thread::Builder::new().name("island-monitor-follow".into()).spawn(move || {
         // Set from inside the thread, so no wake can come before it is known.
         let _ = FOLLOW_THREAD.set(thread::current());
         let mut pending: Option<((i32, i32, i32, i32), u32)> = None;

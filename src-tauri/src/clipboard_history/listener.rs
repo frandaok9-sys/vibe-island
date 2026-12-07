@@ -34,7 +34,7 @@ pub(super) fn start_workers() {
     let (tx, rx) = mpsc::sync_channel::<()>(1);
     let _ = CLIPBOARD_NOTIFY_TX.set(Mutex::new(Some(tx)));
 
-    thread::spawn(move || {
+    let _ = thread::Builder::new().name("clipboard-capture".into()).spawn(move || {
         while rx.recv().is_ok() {
             if let Ok(service) = service() {
                 service.capture_current_clipboard();
@@ -42,7 +42,7 @@ pub(super) fn start_workers() {
         }
     });
 
-    thread::spawn(|| {
+    let _ = thread::Builder::new().name("clipboard-listener".into()).spawn(|| {
         if let Err(error) = run_windows_clipboard_listener() {
             eprintln!("clipboard listener fell back to polling only: {error}");
             let _ = POLL_THREAD.set(thread::current());

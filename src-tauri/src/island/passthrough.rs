@@ -6,6 +6,7 @@ use windows::Win32::Foundation::{POINT, RECT};
 
 use super::{
     corridor::PeekCorridor,
+    mouse_pulse::Rest,
     geometry::{is_position_animating, tucked_top_offset, STAGE_WINDOW_WIDTH},
     state::{game_quiet, read_window_state, CornerShape, IslandMode, IslandWindowState},
 };
@@ -17,6 +18,16 @@ const COLLAPSED_HIT_SLOP: f64 = 4.0;
 const EXPANDED_HOVER_SLOP: f64 = 8.0;
 // Keep the visible start of the spring in the hover region until the new bounds settle.
 const PANEL_MORPH: Duration = Duration::from_millis(560);
+/// How often the loop looks while the mouse moves near the island.
+const LOOK: Duration = Duration::from_millis(12);
+/// And while it moves far from it: most of the screen, most of the time.
+const FAR_LOOK: Duration = Duration::from_millis(48);
+/// Physical px around the stage within which the cursor is near. A fast flick covers about
+/// 5 px a millisecond: from farther away it cannot reach the island within one `FAR_LOOK`.
+const NEAR: i32 = 320;
+/// The longest the loop sleeps while the mouse rests: what it costs when something it reads
+/// changed with no mouse input and no change of the island's state to wake it.
+const SETTLED: Duration = Duration::from_millis(250);
 
 // Mirrored by ISLAND_HOVER_CHANGED_EVENT in src/windows/island/api.ts. The payload says
 // whether the cursor is over the island shape. The webview's own mouseleave is unreliable
@@ -24,14 +35,15 @@ const PANEL_MORPH: Duration = Duration::from_millis(560);
 pub(crate) const ISLAND_HOVER_CHANGED_EVENT: &str = "island-hover-changed";
 
 pub(crate) fn start_cursor_passthrough_loop(window: WebviewWindow) {
-    thread::spawn(move || {
+    let _ = thread::Builder::new().name("island-cursor".into()).spawn(move || {
+        let mut rest = Rest::default();
         let mut ignoring_cursor = false;
         let mut was_inside = false;
         let mut corridor = PeekCorridor::default();
         let mut previous_size = None;
         let mut morph_from = None;
         // Asked once: every `window.hwnd()` is a round trip to the main event loop, which at
-        // this loop's 83 Hz kept the main thread busy even with the cursor nowhere near. The
+        // this loop's pace kept the main thread busy even with the cursor nowhere near. The
         // handle stays the same for the window's life.
         let hwnd = window.hwnd().ok();
 
@@ -50,10 +62,11 @@ pub(crate) fn start_cursor_passthrough_loop(window: WebviewWindow) {
                         let _ = window.emit(ISLAND_HOVER_CHANGED_EVENT, false);
                     }
                     thread::sleep(Duration::from_millis(40));
+                    rest.until_news(SETTLED);
                     continue;
                 }
                 if is_position_animating() {
-                    thread::sleep(Duration::from_millis(12));
+                    thread::sleep(LOOK);
                     continue;
                 }
             }
@@ -102,7 +115,17 @@ pub(crate) fn start_cursor_passthrough_loop(window: WebviewWindow) {
                 }
             }
 
-            thread::sleep(Duration::from_millis(12));
+            let far = !is_inside && cursor.is_some_and(|(rect, cursor)| {
+                cursor.x < rect.left - NEAR || cursor.x > rect.right + NEAR || cursor.y < rect.top - NEAR || cursor.y > rect.bottom + NEAR
+            });
+            thread::sleep(if far { FAR_LOOK } else { LOOK });
+            // With the mouse at rest nothing here changes until it moves, a button goes up or
+            // down, or the island changes shape (state.rs nudges). A press held on the island
+            // and the last moments of a panel's morph are still looked at every time.
+            if !win32::input::is_left_button_down() {
+                let morph_left = morph_from.and_then(|(_, until)| until.checked_duration_since(Instant::now()));
+                rest.until_news(morph_left.map_or(SETTLED, |left| left.min(SETTLED)));
+            }
         }
     });
 }

@@ -142,6 +142,11 @@ pub(crate) fn give_all_back() {
     save(&[]);
 }
 
+/// Whether any window is put away now.
+pub(super) fn any() -> bool {
+    !parked().is_empty()
+}
+
 pub(super) fn is_full() -> bool {
     parked().len() >= MAX_PARKED
 }

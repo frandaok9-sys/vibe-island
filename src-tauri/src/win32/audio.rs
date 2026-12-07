@@ -3,18 +3,25 @@
 //! Callers must run on a thread that has entered a COM apartment (see
 //! [`super::com::ComApartment`]).
 
+use std::sync::Arc;
+
 use windows::{
-    core::{Error, Result, PWSTR},
+    core::{implement, Error, Result, PWSTR},
     Win32::{
         Foundation::E_UNEXPECTED,
         Media::Audio::{
             eMultimedia, eRender, ERole,
-            Endpoints::{IAudioEndpointVolume, IAudioMeterInformation},
-            IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator,
+            Endpoints::{
+                IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl,
+                IAudioMeterInformation,
+            },
+            IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, AUDIO_VOLUME_NOTIFICATION_DATA,
         },
         System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_ALL},
     },
 };
+
+use super::signal::Signal;
 
 /// Which default output device to open; Windows can assign a different device to
 /// each role. Only the multimedia one is read: music plays there.
@@ -100,6 +107,42 @@ impl OutputVolume {
         // SAFETY: `self.0` is a live endpoint volume interface; a null event
         // context GUID is documented as allowed.
         unsafe { self.0.SetMasterVolumeLevelScalar(level, std::ptr::null()) }
+    }
+}
+
+impl OutputVolume {
+    /// Sets `changed` at every change of this endpoint's level or mute, whoever made it, until
+    /// the returned subscription is dropped.
+    pub(crate) fn changes(&self, changed: Arc<Signal>) -> Result<VolumeChanges> {
+        let callback: IAudioEndpointVolumeCallback = VolumeChanged(changed).into();
+        // SAFETY: both are live interfaces; the endpoint takes its own reference to the callback.
+        unsafe { self.0.RegisterControlChangeNotify(&callback) }?;
+        Ok(VolumeChanges { volume: self.0.clone(), callback })
+    }
+}
+
+/// The audio service calls this on one of its own threads; it must not block or call back in.
+#[implement(IAudioEndpointVolumeCallback)]
+struct VolumeChanged(Arc<Signal>);
+
+#[allow(non_snake_case, reason = "the COM interface names the method")]
+impl IAudioEndpointVolumeCallback_Impl for VolumeChanged_Impl {
+    fn OnNotify(&self, _change: *mut AUDIO_VOLUME_NOTIFICATION_DATA) -> Result<()> {
+        self.0.set();
+        Ok(())
+    }
+}
+
+/// A subscription made by [`OutputVolume::changes`].
+pub(crate) struct VolumeChanges {
+    volume: IAudioEndpointVolume,
+    callback: IAudioEndpointVolumeCallback,
+}
+
+impl Drop for VolumeChanges {
+    fn drop(&mut self) {
+        // SAFETY: the same live endpoint and callback that were registered, unregistered once.
+        let _ = unsafe { self.volume.UnregisterControlChangeNotify(&self.callback) };
     }
 }
 

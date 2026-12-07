@@ -7,6 +7,7 @@ mod config_transfer;
 mod file_icons;
 mod file_shelf;
 mod holidays;
+mod ipc_trace;
 mod island;
 mod lyrics;
 mod media_control;
@@ -143,6 +144,7 @@ pub fn run() {
                 if !window.hwnd().is_ok_and(win32::task_switcher::hide_from_task_switcher) {
                     eprintln!("failed to keep the island window out of Alt+Tab");
                 }
+                island::mouse_pulse::start();
                 island::start_monitor_follow_loop(window.clone());
                 island::start_window_pocket(app.handle(), window.clone());
                 island::start_cursor_passthrough_loop(window);
@@ -163,7 +165,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(collect_commands!([]
+        .invoke_handler(ipc_trace::counted(collect_commands!([]
             file_shelf;
             mail;
             wechat_reminders;
@@ -193,7 +195,7 @@ pub fn run() {
             ; notification_capture
             ; spotify
             ; dots_ask
-        ))
+        )))
         .build(context)
         .map(|app| {
             app.run(|handle, event| {

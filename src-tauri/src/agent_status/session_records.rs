@@ -4,10 +4,11 @@
 //! from the hooks Claude Code and Codex document, so they are preferred over Claude Code's
 //! undocumented `~/.claude/sessions` registry, which stays as a fallback.
 
-use std::{fs, path::Path};
+use std::{collections::HashMap, fs, path::Path};
 
 use serde::Deserialize;
 
+use super::folder_memo::FolderMemo;
 use crate::win32;
 
 pub(super) const DIR_NAME: &str = "agent-sessions";
@@ -46,8 +47,18 @@ pub(super) fn read(app_dir: &Path, session_id: &str) -> Option<SessionRecord> {
     if !is_session_id(session_id) {
         return None;
     }
-    parse(&fs::read_to_string(app_dir.join(DIR_NAME).join(format!("{session_id}.json"))).ok()?)
+    // Asked for every listed session, every second: each record is opened once and kept until
+    // the folder changes (folder_memo.rs). A session without a record is remembered as such.
+    let dir = app_dir.join(DIR_NAME);
+    RECORDS.with(&dir, |_| HashMap::new(), |records| {
+        records
+            .entry(session_id.to_string())
+            .or_insert_with(|| fs::read_to_string(dir.join(format!("{session_id}.json"))).ok().and_then(|text| parse(&text)))
+            .clone()
+    })
 }
+
+static RECORDS: FolderMemo<HashMap<String, Option<SessionRecord>>> = FolderMemo::new();
 
 /// Whether a process that started at `actual` is the one recorded as starting at `recorded`.
 pub(super) fn same_start(recorded: Option<u64>, actual: Option<u64>) -> bool {

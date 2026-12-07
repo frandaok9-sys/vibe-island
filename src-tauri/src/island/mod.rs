@@ -10,6 +10,7 @@ mod geometry;
 mod glass;
 mod gpu_adapter;
 pub(crate) mod memory;
+pub(crate) mod mouse_pulse;
 pub(crate) mod outside_click;
 pub(crate) mod parked_windows;
 pub(crate) mod passthrough;

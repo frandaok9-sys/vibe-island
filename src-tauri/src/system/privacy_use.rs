@@ -134,6 +134,11 @@ fn split_words(raw: &str) -> String {
 }
 
 /// Apps capturing from `device` now, as display names.
+/// The key under HKEY_CURRENT_USER where Windows writes every use of `device`.
+pub(super) fn store_path(device: Device) -> String {
+    format!(r"{CONSENT_STORE}\{}", device.store_key())
+}
+
 pub(super) fn read(device: Device) -> Vec<String> {
     let entries = consent_entries(device);
     if entries.iter().all(|entry| entry.stop != 0) {

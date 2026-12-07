@@ -279,10 +279,13 @@ pub(super) fn mutate_window_state(
     // The state is plain Copy values. A panic in another update leaves at worst a
     // partly applied update, which is better to keep using than to turn into a
     // panic in every later window call.
-    let mut state = window_state()
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    update(&mut state)
+    let updated = {
+        let mut state = window_state().lock().unwrap_or_else(PoisonError::into_inner);
+        update(&mut state)
+    };
+    // The cursor loop sleeps while the mouse rests: the island it measures just changed.
+    super::mouse_pulse::nudge();
+    updated
 }
 
 pub(super) fn read_window_state() -> IslandWindowState {

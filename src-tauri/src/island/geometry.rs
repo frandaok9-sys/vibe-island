@@ -218,6 +218,8 @@ pub(crate) fn apply_stage_geometry(
 
     resize_stage(window, stage_size).map_err(|error| super::diagnostics::stage_failure("resize_failed", error))?;
     *RUNNING_SLIDE.lock().unwrap_or_else(PoisonError::into_inner) = Some((generation, (x, y)));
+    // The cursor loop may be asleep with the mouse at rest: it follows the slide to its end.
+    super::mouse_pulse::nudge();
     let window = window.clone();
     thread::spawn(move || {
         let started_at = Instant::now();

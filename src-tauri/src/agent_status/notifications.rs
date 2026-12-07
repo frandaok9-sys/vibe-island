@@ -13,6 +13,7 @@ use std::{
 
 use serde_json::Value;
 
+use super::folder_memo::FolderMemo;
 use super::markers::{CLAUDE_CODE_NOTIFICATION_FILE_NAME, CODEX_NOTIFICATION_FILE_NAME};
 use super::snapshot::{current_unix_millis, system_time_to_unix_millis};
 
@@ -63,7 +64,7 @@ pub(super) fn waiting_notifications(app_dir: &Path) -> WaitingNotifications {
         log.refresh_all(app_dir);
         log.sessions.iter().cloned().collect()
     };
-    let saved = saved_notifications(&app_dir.join(NOTIFICATIONS_DIR), current_unix_millis(), true);
+    let saved = own_saved_notifications(&app_dir.join(NOTIFICATIONS_DIR), current_unix_millis());
     for (session_id, notified_at) in saved.waiting {
         let known = waiting.entry(session_id).or_insert(notified_at);
         *known = (*known).max(notified_at);
@@ -110,10 +111,27 @@ pub(super) struct SavedNotifications {
     pub(super) sessions: HashSet<String>,
 }
 
+/// What the notifications saved in `dir` say at `now`, read from the files every time.
+#[cfg(test)]
+pub(super) fn saved_notifications(dir: &Path, now: i64, prune: bool) -> SavedNotifications {
+    summarize(&read_saved(dir, now, prune), now)
+}
+
+/// The newest saved event of each session: `(session id, saved at, event)`.
+type Newest = Vec<(String, i64, Event)>;
+
+static OWN_SAVED: FolderMemo<Newest> = FolderMemo::new();
+
+/// `saved_notifications` for the island's own folder, pruning it. The session list asks every
+/// second, twice; the files are opened again only once the folder changed (folder_memo.rs).
+fn own_saved_notifications(dir: &Path, now: i64) -> SavedNotifications {
+    OWN_SAVED.with(dir, |dir| read_saved(dir, now, true), |newest| summarize(newest, now))
+}
+
 /// Reads every notification saved in `dir`, keeping the newest one of each session. With `prune`,
 /// deletes the files a newer one of the same session replaced and those past the age limit; a
 /// remote mirror is only read, as the remote computer ages out its own files.
-pub(super) fn saved_notifications(dir: &Path, now: i64, prune: bool) -> SavedNotifications {
+fn read_saved(dir: &Path, now: i64, prune: bool) -> Newest {
     let drop = |path: &Path| {
         if prune {
             fs::remove_file(path).ok();
@@ -145,15 +163,20 @@ pub(super) fn saved_notifications(dir: &Path, now: i64, prune: bool) -> SavedNot
             }
         }
     }
+    newest.into_iter().map(|(session_id, (saved_at, _, event))| (session_id, saved_at, event)).collect()
+}
+
+/// What `newest` says at `now`: events kept in memory age like the files they came from.
+fn summarize(newest: &Newest, now: i64) -> SavedNotifications {
     let mut saved = SavedNotifications::default();
-    for (session_id, (saved_at, _, event)) in newest {
+    for (session_id, saved_at, event) in newest.iter().filter(|(_, saved_at, _)| now - saved_at <= NOTIFICATION_MAX_AGE_MS) {
         saved.sessions.insert(session_id.clone());
         match event {
             Event::Waiting => {
-                saved.waiting.insert(session_id, saved_at);
+                saved.waiting.insert(session_id.clone(), *saved_at);
             }
             Event::CompactionStarted if now - saved_at < COMPACTION_LIMIT_MS => {
-                saved.compacting.insert(session_id, saved_at);
+                saved.compacting.insert(session_id.clone(), *saved_at);
             }
             _ => {}
         }
@@ -190,7 +213,7 @@ pub(super) fn compacting_sessions(app_dir: &Path, now: i64) -> HashMap<String, i
             .collect()
     };
     // The folder's newest event decides for every session it has, ended compactions included.
-    let saved = saved_notifications(&app_dir.join(NOTIFICATIONS_DIR), now, true);
+    let saved = own_saved_notifications(&app_dir.join(NOTIFICATIONS_DIR), now);
     compacting.retain(|session_id, _| !saved.sessions.contains(session_id));
     compacting.extend(saved.compacting);
     compacting

@@ -13,6 +13,7 @@ Fork personal de fly-island (Tauri 2 + React 19 + Rust, GPL-3.0). La rama de tra
 
 - [VIBE-ISLAND.md](VIBE-ISLAND.md): qué cambia el fork, cómo instalar cada parte. Cada cambio visible se anota ahí.
 - `tools/jarvis` (C#, se compila con `build.cmd`), `tools/dots` (Node), `tools/ventas` (Python), `plugins/island-webhook` (Rust; `src-tauri/build.rs` lo compila y la isla lo lleva adentro, ver `plugin_host/bundled.rs`). `tools/vibe` (Node) los prende y apaga juntos: una parte nueva se suma en `vibe.mjs` (`PARTE`) y en `partes.mjs`.
+- El motor no sondea con `sleep` fijo lo que Windows avisa. Un bucle que sigue al cursor espera en `island/mouse_pulse.rs` (`Rest::until_news`); una carpeta chica que se relee seguido va por `agent_status/folder_memo.rs`; el registro y el volumen, por `win32/registry_watch.rs` y `OutputVolume::changes`. Para ver qué le pide el front al motor y cuánto cuesta, arrancá la isla con `FLY_ISLAND_TRACE_IPC=1`: cada 30 s anota `ipc_trace` en el log (`src-tauri/src/ipc_trace.rs`).
 - Un texto nuevo de la isla va en los cinco idiomas; `src/i18n/locales/es.ts` es el que más importa.
 
 ## Antes de dar algo por terminado

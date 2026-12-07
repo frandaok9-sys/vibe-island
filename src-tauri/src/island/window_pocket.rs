@@ -4,7 +4,7 @@
 //! brings it back.
 //!
 //! The drag is read from the foreground thread's move-size loop (win32::window_park), polled only
-//! while the left button is down. The pocket hangs below the island, never on the screen's top
+//! while the left button is down; with the mouse at rest the loop sleeps (mouse_pulse.rs). The pocket hangs below the island, never on the screen's top
 //! edge, and asks for a short hold: a window dragged to the top to maximize it, or one passing by
 //! on its way somewhere else, is left alone.
 
@@ -21,6 +21,7 @@ use windows::Win32::{
 
 use super::{
     geometry::STAGE_WINDOW_WIDTH,
+    mouse_pulse::Rest,
     parked_windows::{self, window_handle},
     state::{game_quiet, read_window_state, TuckStyle},
 };
@@ -34,6 +35,8 @@ const IDLE_POLL: Duration = Duration::from_millis(30);
 const DRAG_POLL: Duration = Duration::from_millis(25);
 /// How often the windows put away are checked for having closed or come back by themselves.
 const PRUNE_EVERY: Duration = Duration::from_secs(1);
+/// The longest the loop sleeps while the mouse rests and no window is put away.
+const IDLE_REST: Duration = Duration::from_secs(5);
 /// How long the cursor rests on the pocket before letting go puts the window away.
 pub(super) const ARM_AFTER: Duration = Duration::from_millis(450);
 /// The pocket, in the stage's logical px: centred, `NECK` below the island's lower edge.
@@ -308,15 +311,21 @@ impl Drag {
 pub(crate) fn start_window_pocket(app: &AppHandle, island: WebviewWindow) {
     parked_windows::start(app);
     let app = app.clone();
-    thread::spawn(move || {
+    let _ = thread::Builder::new().name("island-window-pocket".into()).spawn(move || {
         let Ok(island_window) = island.hwnd() else { return };
         let own_process = std::process::id();
         let mut drag: Option<Drag> = None;
         let mut press: Option<Press> = None;
         let mut next_prune = Instant::now();
+        let mut rest = Rest::default();
+        let mut idle = false;
         loop {
             thread::sleep(if drag.is_some() { DRAG_POLL } else { IDLE_POLL });
+            if idle {
+                rest.until_news(if parked_windows::any() { PRUNE_EVERY } else { IDLE_REST });
+            }
             let down = win32::input::is_left_button_down();
+            idle = !down;
             if !down {
                 press = None;
             } else if press.is_none() {

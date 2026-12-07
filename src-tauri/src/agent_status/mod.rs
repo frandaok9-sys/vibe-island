@@ -14,6 +14,7 @@ mod codex_hooks;
 mod codex_activity;
 mod codex_process;
 mod editor_terminal;
+mod folder_memo;
 pub(crate) mod hook_migration;
 mod hooks_state;
 mod host_icon;
@@ -136,7 +137,7 @@ pub struct AgentHooksInstallResult {
 
 #[tauri::command]
 pub async fn get_agent_status(app: AppHandle) -> Result<AgentStatusSnapshot, String> {
-    tauri::async_runtime::spawn_blocking(move || read_agent_status(app))
+    tauri::async_runtime::spawn_blocking(move || crate::ipc_trace::timed("get_agent_status", || read_agent_status(app)))
         .await
         .map_err(|error| format!("Failed to join the agent status task: {error}"))?
 }
@@ -301,11 +302,11 @@ pub async fn list_agent_sessions(
         .path()
         .app_data_dir()
         .map_err(|error| format!("Failed to resolve app data directory: {error}"))?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let waiting = notifications::waiting_notifications(&app_dir);
+    tauri::async_runtime::spawn_blocking(move || crate::ipc_trace::timed("list_agent_sessions", || {
+        let waiting = crate::ipc_trace::timed("sessions.waiting", || notifications::waiting_notifications(&app_dir));
         windows_home_dir().map(|home_dir| {
-            let mut sessions = session_scan::list_sessions(&home_dir, Some(&app_dir), &waiting, window_ms);
-            session_host::attach_hosts(&home_dir, Some(&app_dir), &mut sessions);
+            let mut sessions = crate::ipc_trace::timed("sessions.scan", || session_scan::list_sessions(&home_dir, Some(&app_dir), &waiting, window_ms));
+            crate::ipc_trace::timed("sessions.hosts", || session_host::attach_hosts(&home_dir, Some(&app_dir), &mut sessions));
             sessions.extend(dsh_sessions::list_sessions(&home_dir, current_unix_millis(), window_ms));
             sessions.extend(workbuddy_sessions::list_sessions(&home_dir, current_unix_millis(), window_ms));
             if wants("codebuddy") {
@@ -332,7 +333,7 @@ pub async fn list_agent_sessions(
             sessions.truncate(12);
             sessions
         })
-    })
+    }))
     .await
     .map_err(|error| format!("Failed to join the agent sessions task: {error}"))?
 }
@@ -384,7 +385,7 @@ pub async fn focus_agent_window(
 #[tauri::command]
 pub async fn agent_sessions_in_front(app: AppHandle, sessions: Vec<focus::SessionRef>) -> Result<Vec<String>, String> {
     let app_dir = app.path().app_data_dir().ok();
-    tauri::async_runtime::spawn_blocking(move || focus::sessions_in_front(app_dir.as_deref(), &sessions))
+    tauri::async_runtime::spawn_blocking(move || crate::ipc_trace::timed("agent_sessions_in_front", || focus::sessions_in_front(app_dir.as_deref(), &sessions)))
         .await
         .map_err(|error| format!("Failed to join the window check: {error}"))
 }

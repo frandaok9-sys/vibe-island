@@ -7,6 +7,7 @@ use std::{collections::HashMap, fs, path::Path};
 
 use serde_json::Value;
 
+use super::folder_memo::FolderMemo;
 use crate::win32;
 
 /// Parent links followed at most; real chains are 3-5 long.
@@ -36,19 +37,31 @@ pub(super) fn session_entry(entry: &str) -> Option<(String, SessionProcess)> {
 /// Every running Claude Code session: session id -> its live process id. A recorded start time
 /// must match, so a process id reused by another program is not taken.
 pub(super) fn running_sessions(home_dir: &Path) -> HashMap<String, u32> {
-    let Ok(entries) = fs::read_dir(home_dir.join(".claude").join("sessions")) else {
-        return HashMap::new();
+    // The registry's files are opened again only once the folder changed (folder_memo.rs);
+    // whether each process still runs is asked every time.
+    REGISTRY
+        .with(&home_dir.join(".claude").join("sessions"), registry_entries, |entries| entries.clone())
+        .into_iter()
+        .filter(|(_, process)| {
+            let actual = win32::process_times::start_time(process.pid);
+            actual.is_some() && process.started.is_none_or(|started| Some(started) == actual)
+        })
+        .map(|(id, process)| (id, process.pid))
+        .collect()
+}
+
+static REGISTRY: FolderMemo<Vec<(String, SessionProcess)>> = FolderMemo::new();
+
+/// Every entry of Claude Code's registry of sessions, whether its process still runs or not.
+fn registry_entries(sessions: &Path) -> Vec<(String, SessionProcess)> {
+    let Ok(entries) = fs::read_dir(sessions) else {
+        return Vec::new();
     };
     entries
         .flatten()
         .filter(|entry| entry.path().extension().is_some_and(|extension| extension == "json"))
         .filter_map(|entry| fs::read_to_string(entry.path()).ok())
         .filter_map(|text| session_entry(&text))
-        .filter(|(_, process)| {
-            let actual = win32::process_times::start_time(process.pid);
-            actual.is_some() && process.started.is_none_or(|started| Some(started) == actual)
-        })
-        .map(|(id, process)| (id, process.pid))
         .collect()
 }
 
