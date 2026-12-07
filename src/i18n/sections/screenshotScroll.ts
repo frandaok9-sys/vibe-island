@@ -29,15 +29,15 @@ export const en:ScrollText={
   cropHint:"Drag to select an area. Move it from inside or resize its eight handles. Apply crop or press Enter to confirm. Ctrl + wheel zooms.",
 };
 export const es:ScrollText={
-  hint:"Desplázate por la página para capturar más",noRoom:"Reduce la selección para dejar sitio a la barra de herramientas.",
-  title:"Captura con desplazamiento",arm:"Captura con desplazamiento",ready:"Ajusta la selección. Desplázate dentro para iniciar la captura y fijar el área. Se admiten ambas direcciones.",
+  hint:"Desplazate por la página para capturar más",noRoom:"Achicá la selección para dejar lugar a la barra de herramientas.",
+  title:"Captura con desplazamiento",arm:"Captura con desplazamiento",ready:"Ajustá la selección. Desplazate adentro para iniciar la captura y fijar el área. Se admiten ambas direcciones.",
   drag:"Mover barra de herramientas",automatic:"Desplazar hacia abajo automáticamente",pause:"Pausar desplazamiento",edit:"Editar imagen",finish:"Finalizar captura",cancel:"Cancelar",
   pointerPaused:"El puntero salió del área. Se detuvo el desplazamiento automático.",
-  finishHint:"Finaliza para recortar, anotar o guardar la imagen.",back:"Volver a captura normal",prepare:"Preparar captura con desplazamiento",
-  end:"No se detectó movimiento. Se pausó el desplazamiento automático; puedes desplazarte manualmente.",overlap:"No se pudo alinear. Desplázate lentamente un poco hacia atrás y continúa.",
+  finishHint:"Finalizá para recortar, anotar o guardar la imagen.",back:"Volver a captura normal",prepare:"Preparar captura con desplazamiento",
+  end:"No se detectó movimiento. Se pausó el desplazamiento automático; podés desplazarte a mano.",overlap:"No se pudo alinear. Desplazate despacio un poco hacia atrás y seguí.",
   crop:"Recortar",resetCrop:"Restaurar imagen completa",applyCrop:"Aplicar recorte",pin:"Fijar en el escritorio",ocr:"Reconocer texto",save:"Guardar PNG",copy:"Copiar texto",
   busy:"Procesando…",zoom:"Zoom",close:"Cerrar",undo:"Deshacer",width:"Grosor",color:"Color",fill:"Relleno",fontSize:"Tamaño de letra",text:"Escribir texto",
-  cropHint:"Arrastra para seleccionar. Mueve el área desde dentro o cambia su tamaño con los ocho controles. Aplica el recorte o pulsa Intro. Ctrl + rueda cambia el zoom.",
+  cropHint:"Arrastrá para seleccionar. Mové el área desde adentro o cambiá su tamaño con los ocho controles. Aplicá el recorte o apretá Enter. Ctrl + rueda cambia el zoom.",
 };
 export const ja:ScrollText={
   hint:"ページをスクロールして続きを撮影",noRoom:"選択範囲を狭くしてツールバーのスペースを確保してください。",
