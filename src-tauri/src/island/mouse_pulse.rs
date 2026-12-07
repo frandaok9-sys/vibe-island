@@ -1,6 +1,7 @@
 //! Vibe Island fork: lets the loops that follow the cursor (passthrough.rs, window_pocket.rs)
 //! sleep while the mouse rests. They used to look at the cursor 83 and 33 times a second all
-//! day; now a thread hears the mouse itself (win32::raw_mouse) and they wait on its pulse.
+//! day; now a thread hears the mouse, the touchpad, the touch screen and the pen themselves
+//! (win32::raw_mouse) and they wait on its pulse.
 //!
 //! The pulse is trusted only while it proves itself. Windows does not deliver raw input while a
 //! window run as administrator has the focus, and a program can move the cursor without any
