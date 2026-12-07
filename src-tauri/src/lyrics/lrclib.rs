@@ -19,7 +19,7 @@ const CLOSE_SCORES: u32 = 5;
 /// A result scoring this much ends the search without the remaining search words.
 const SURE: u32 = 90;
 const MAX_KEYWORDS: usize = 3;
-const USER_AGENT: &str = concat!("Fly-Island/", env!("CARGO_PKG_VERSION"), " (https://github.com/flyl1u/fly-island)");
+const USER_AGENT: &str = concat!("Fly-Island/", env!("CARGO_PKG_VERSION"), " (Vibe Island, built on https://github.com/flyl1u/fly-island)");
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]

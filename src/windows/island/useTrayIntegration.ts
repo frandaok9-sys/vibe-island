@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useLocale } from "../../i18n";
-import { checkForUpdate } from "../../features/updater/updaterController";
-import { listenTrayCheckUpdates, listenTrayVisibilityChanged, openSettingsWindow, setTrayLanguage, setTrayVisible } from "../settings/api";
+import { listenTrayVisibilityChanged, setTrayLanguage, setTrayVisible } from "../settings/api";
 import { loadTrayVisible, saveTrayVisible, TRAY_VISIBLE_CHANGED_EVENT, TRAY_VISIBLE_STORAGE_KEY } from "../settings/storage";
 
 /** The main webview owns startup sync even when Settings has never been opened. */
@@ -47,19 +46,5 @@ export function useTrayIntegration() {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener(TRAY_VISIBLE_CHANGED_EVENT, sync);
     };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    let unlisten: (() => void) | undefined;
-    void listenTrayCheckUpdates(() => {
-      if (cancelled) return;
-      openSettingsWindow("updates");
-      void checkForUpdate().catch((error) => console.error("Failed to check for updates from tray", error));
-    }).then((stop) => {
-      if (cancelled) stop();
-      else unlisten = stop;
-    }).catch((error) => console.error("Failed to listen for tray update requests", error));
-    return () => { cancelled = true; unlisten?.(); };
   }, []);
 }

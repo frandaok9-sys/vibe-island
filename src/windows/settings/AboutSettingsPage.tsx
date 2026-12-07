@@ -2,15 +2,14 @@ import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
 import { SettingsRow } from "../../components/settings/SettingsRow";
 import { ProjectCreditSection, ProjectIdentitySection } from "../../features/updater/ProjectSettingsSection";
-import { UpdateSettingsSection } from "../../features/updater/UpdateSettingsSection";
-import { GithubMirrorSettingsSection } from "../../features/updater/GithubMirrorSettingsSection";
 import { AppLogSettingsSection } from "../../features/diagnostics/AppLogSettingsSection";
 import { useTranslation } from "../../i18n";
 import { quitIsland } from "./api";
 
 /**
- * About: the island, updates, the credit to fly-island, and quitting. Vibe Island fork: the
- * changelog is fly-island's release notes, so it is not shown; this fork's notes are VIBE-ISLAND.md.
+ * About: the island, the credit to fly-island, the log, and quitting. Vibe Island is built from
+ * its own repository, so there is no update check here: fly-island's releases would install
+ * fly-island over it. This fork's notes are VIBE-ISLAND.md.
  */
 export function AboutSettingsPage() {
   const text = useTranslation().settings.project;
@@ -18,8 +17,6 @@ export function AboutSettingsPage() {
   return (
     <>
       <ProjectIdentitySection />
-      <UpdateSettingsSection />
-      <GithubMirrorSettingsSection />
       <ProjectCreditSection />
       <AppLogSettingsSection />
       <SettingsGroup>

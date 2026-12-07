@@ -34,7 +34,7 @@ const BUNDLE_DIR = `${RELEASE_DIR}/bundle/nsis`;
 const MSI_DIR = `${RELEASE_DIR}/bundle/msi`;
 const MSI_OVERLAY = `${RELEASE_DIR}/msi-version.conf.json`;
 const BETA_CHANNEL_DIR = `${RELEASE_DIR}/beta-channel`;
-const REPO = "flyl1u/fly-island";
+const REPO = "frandaok9-sys/vibe-island";
 const LEGACY_NAME_PATTERN = /focus[\s_-]?d(?![a-z])/i;
 
 const args = process.argv.slice(2);

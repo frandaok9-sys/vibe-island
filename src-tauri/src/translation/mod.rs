@@ -249,11 +249,31 @@ pub async fn translate_text(
         return Ok(text.to_owned());
     }
     let automatic_pair = matches!(direction.as_str(), "auto" | "auto/auto");
+    let (base_url, model) = (base_url.as_deref(), model.as_deref());
+    let output = translate_pair(provider, text, source, target, automatic_pair, base_url, model).await?;
+    // Too little for "auto" to tell (one word, a name) and it was Spanish already: it came
+    // back as it went, so it goes to English.
+    if automatic_pair && target == direction::HOME && output.trim().eq_ignore_ascii_case(text) {
+        let away = translate_pair(provider, text, direction::HOME, direction::AWAY, false, base_url, model).await;
+        return Ok(away.unwrap_or(output));
+    }
+    Ok(output)
+}
+
+async fn translate_pair(
+    provider: &Provider,
+    text: &str,
+    source: &'static str,
+    target: &'static str,
+    automatic_pair: bool,
+    base_url: Option<&str>,
+    model: Option<&str>,
+) -> Result<String, String> {
     if provider.kind != ProviderKind::Chat {
         let source = if automatic_pair && provider.kind == ProviderKind::Google { "auto" } else { source };
         return free::translate(client()?, provider, text, source, target).await;
     }
-    let request = chat::Request::new(provider, base_url.as_deref(), model.as_deref())?;
+    let request = chat::Request::new(provider, base_url, model)?;
     let source = (!automatic_pair && source != "auto").then(|| direction::language_name(source));
     let target = direction::language_name(target);
     parse_completion(provider, &request.complete(source, target, text, false).await?)

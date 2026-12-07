@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MessagePreview } from "../messages/messagePreview";
 import { getCaptured, listenCaptureChanged, type Captured } from "./api";
 import { playCaptureSound } from "./captureSound";
@@ -10,10 +10,13 @@ const FRESH_MS = 5_000;
 /**
  * Captured Windows notifications: each new one plays its sound and, Vibe Island fork, shows on the
  * collapsed island for `seconds` like any message (null otherwise, or while previews are held back).
+ * `silent` (game mode) holds the sound back too: a full-screen game is not interrupted.
  */
-export function useNotificationCapture(enabled = true, seconds = 8): MessagePreview | null {
+export function useNotificationCapture(enabled = true, seconds = 8, silent = false): MessagePreview | null {
   const [newest, setNewest] = useState<Captured | null>(null);
   const [expired, setExpired] = useState(0);
+  const silentRef = useRef(silent);
+  useEffect(() => { silentRef.current = silent; }, [silent]);
   useEffect(() => {
     let cancelled = false;
     let off: (() => void) | undefined;
@@ -23,13 +26,13 @@ export function useNotificationCapture(enabled = true, seconds = 8): MessagePrev
       if (cancelled || !item || item.createdAt <= newestAt) return;
       newestAt = item.createdAt;
       if (Date.now() - item.createdAt >= FRESH_MS) return;
-      void playCaptureSound(item.appId);
+      if (!silentRef.current) void playCaptureSound(item.appId);
       setNewest(item);
     };
-    void listenCaptureChanged(() => { void load().catch(() => {}); }).then((unlisten) => {
+    void listenCaptureChanged(() => { void load().catch((error: unknown) => console.error("Failed to read the newest captured notice", error)); }).then((unlisten) => {
       if (cancelled) unlisten();
       else off = unlisten;
-    }).catch(() => {});
+    }).catch((error: unknown) => console.error("Failed to listen for captured notices", error));
     return () => { cancelled = true; off?.(); };
   }, []);
   const receivedAt = newest?.createdAt ?? 0;

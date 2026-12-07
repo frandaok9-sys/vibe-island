@@ -542,7 +542,7 @@ fn market_host_only_exposes_approved_non_development_packages() {
     assert!(!public.registry.developer_mode && public.registry.index_url.is_empty());
     assert!(!host.allows_development());
     assert!(!host.source().1);
-    assert!(host.source().0.ends_with("/releases/download/plugins-channel/plugins-index.json"));
+    assert!(host.source().0.is_empty());
     assert!(host.start("example-hello").is_err());
     assert_eq!(
         tauri::async_runtime::block_on(host.install("example-hello", false)).unwrap_err(),

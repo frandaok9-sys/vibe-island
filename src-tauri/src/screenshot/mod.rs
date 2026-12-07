@@ -353,30 +353,39 @@ pub(crate) async fn screenshot_pin_menu(
     text_selectable: bool,
     shadow: bool,
     topmost: bool,
-    english: Option<bool>,
+    locale: Option<String>,
 ) -> Result<(), String> {
     use tauri::menu::{CheckMenuItem, ContextMenu, Menu, MenuItem, PredefinedMenuItem};
     use tauri::Manager;
     let window = app.get_webview_window(&label).ok_or_else(|| "贴图窗口不存在".to_string())?;
-    let en = english.unwrap_or(false);
-    // Native menus use the same locale as their WebView.
-    let text = CheckMenuItem::with_id(&app, "pin:text", if en { "Text selectable" } else { "文本可选" }, true, text_selectable, None::<&str>)
+    // Native menus use the same locale as their WebView: Spanish unless it is English or Chinese.
+    let locale = locale.unwrap_or_default();
+    let [text, recognize, copy, save, shadow_text, topmost_text, close, destroy] = if locale.starts_with("en") {
+        ["Text selectable", "Recognize and copy text", "Copy image", "Save image", "Window shadow", "Always on top", "Close", "Discard"]
+    } else if locale.starts_with("zh") {
+        ["文本可选", "识别并复制文字", "复制图像", "保存图像", "窗口阴影", "窗口置顶", "关闭", "销毁"]
+    } else {
+        ["Texto seleccionable", "Reconocer y copiar el texto", "Copiar imagen", "Guardar imagen", "Sombra de la ventana", "Siempre visible", "Cerrar", "Descartar"]
+    };
+    let text = CheckMenuItem::with_id(&app, "pin:text", text, true, text_selectable, None::<&str>)
         .map_err(|error| format!("菜单创建失败：{error}"))?;
-    let recognize = MenuItem::with_id(&app, "pin:recognize", if en { "Recognize and copy text" } else { "识别并复制文字" }, true, None::<&str>)
+    let recognize = MenuItem::with_id(&app, "pin:recognize", recognize, true, None::<&str>)
         .map_err(|error| format!("菜单创建失败：{error}"))?;
-    let copy = MenuItem::with_id(&app, "pin:copy", if en { "Copy image" } else { "复制图像" }, true, None::<&str>)
+    let copy = MenuItem::with_id(&app, "pin:copy", copy, true, None::<&str>)
         .map_err(|error| format!("菜单创建失败：{error}"))?;
-    let save = MenuItem::with_id(&app, "pin:save", if en { "Save image" } else { "保存图像" }, true, None::<&str>)
+    let save = MenuItem::with_id(&app, "pin:save", save, true, None::<&str>)
         .map_err(|error| format!("菜单创建失败：{error}"))?;
-    let sep1 = PredefinedMenuItem::separator(&app).map_err(|error| format!("菜单创建失败：{error}"))?;
-    let shadow_item = CheckMenuItem::with_id(&app, "pin:shadow", if en { "Window shadow" } else { "窗口阴影" }, true, shadow, None::<&str>)
+    let sep1 = PredefinedMenuItem::separator(&app)
         .map_err(|error| format!("菜单创建失败：{error}"))?;
-    let topmost_item = CheckMenuItem::with_id(&app, "pin:topmost", if en { "Always on top" } else { "窗口置顶" }, true, topmost, None::<&str>)
+    let shadow_item = CheckMenuItem::with_id(&app, "pin:shadow", shadow_text, true, shadow, None::<&str>)
         .map_err(|error| format!("菜单创建失败：{error}"))?;
-    let sep2 = PredefinedMenuItem::separator(&app).map_err(|error| format!("菜单创建失败：{error}"))?;
-    let close = MenuItem::with_id(&app, "pin:close", if en { "Close" } else { "关闭" }, true, None::<&str>)
+    let topmost_item = CheckMenuItem::with_id(&app, "pin:topmost", topmost_text, true, topmost, None::<&str>)
         .map_err(|error| format!("菜单创建失败：{error}"))?;
-    let destroy = MenuItem::with_id(&app, "pin:destroy", if en { "Destroy" } else { "销毁" }, true, None::<&str>)
+    let sep2 = PredefinedMenuItem::separator(&app)
+        .map_err(|error| format!("菜单创建失败：{error}"))?;
+    let close = MenuItem::with_id(&app, "pin:close", close, true, None::<&str>)
+        .map_err(|error| format!("菜单创建失败：{error}"))?;
+    let destroy = MenuItem::with_id(&app, "pin:destroy", destroy, true, None::<&str>)
         .map_err(|error| format!("菜单创建失败：{error}"))?;
     let menu = Menu::with_items(&app, &[
         &text, &recognize, &copy, &save, &sep1, &shadow_item, &topmost_item, &sep2, &close, &destroy,

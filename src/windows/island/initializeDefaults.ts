@@ -16,12 +16,17 @@ import { readString, writeString } from "../../lib/storage.ts";
 const VIBE_TOOLS_CLIPBOARD_KEY = "fly-island-vibe-tools-clipboard-v1";
 
 async function turnOnClipboardHistoryOnce(firstLaunch: boolean) {
-  if (readString(VIBE_TOOLS_CLIPBOARD_KEY) === "1" || !writeString(VIBE_TOOLS_CLIPBOARD_KEY, "1")) return;
+  if (readString(VIBE_TOOLS_CLIPBOARD_KEY) === "1") return;
   // A new profile already gets FIRST_LAUNCH_CLIPBOARD, which starts on.
-  if (firstLaunch || !isTauri()) return;
+  if (firstLaunch || !isTauri()) {
+    writeString(VIBE_TOOLS_CLIPBOARD_KEY, "1");
+    return;
+  }
   try {
     const { settings } = await getClipboardHistory();
     if (!settings.enabled) await setClipboardHistorySettings({ ...settings, enabled: true });
+    // Marked only once it took: a failed start tries again next launch.
+    writeString(VIBE_TOOLS_CLIPBOARD_KEY, "1");
   } catch (error) {
     console.error("Failed to turn on clipboard history", error);
   }

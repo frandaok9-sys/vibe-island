@@ -15,8 +15,6 @@ import { AgentQuotaRings } from "./AgentQuotaRings";
 import type { AgentUsages } from "./usage";
 import { focusAgentWindow, type AgentSessionSummary } from "./api";
 import { arrangeSessions, isActivePhase, minutesAgo, modelLabel, sessionProject } from "./sessionList";
-import { shownEffort } from "./effortLabels";
-import { useEffortLabels } from "./useEffortLabels";
 import { SessionBody } from "./SessionBody";
 import { SessionElapsed } from "./SessionElapsed";
 import { SessionHostLabel } from "./SessionHostLabel";
@@ -109,7 +107,6 @@ export function AgentSessionsPanel({
   );
   const showUsage = usageOn && !reveal;
   const [now, setNow] = useState(() => Date.now());
-  const effortLabels = useEffortLabels();
   const [notFoundId, setNotFoundId] = useState<string | null>(null);
   // Fade out an end of the list that has more sessions past it, rather than cutting a row in half.
   const scrollKey = useMemo(() => ({ sessions, view, sort, group, maxVisibleRows }), [sessions, view, sort, group, maxVisibleRows]);
@@ -245,7 +242,7 @@ export function AgentSessionsPanel({
           ...members.map((session) => {
           const project = sessionProject(session.cwd);
           const title = session.title ?? project ?? AGENT_PROVIDER_LABELS[session.provider];
-          const model = modelLabel(session.model, shownEffort(session.provider, session.effort, effortLabels));
+          const model = modelLabel(session.model, session.effort);
           const mode = session.permissionMode && session.permissionMode !== "default" ? t.agent.sessions.permissionModes[session.permissionMode] : null;
           const key = sessionKey(session);
           const notFound = notFoundId === session.sessionId

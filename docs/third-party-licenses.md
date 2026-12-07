@@ -55,3 +55,19 @@ SOFTWARE.
 The lyric matching in `src-tauri/src/lyrics/scoring.rs` and `src-tauri/src/lyrics/artist_match.rs` (title normalization, Jaro-Winkler similarity, artist alias parsing and one-to-one artist assignment, version tags, the score threshold and the search keyword variants) is adapted from [H0308/taskbar-lyrics-displayer](https://github.com/H0308/taskbar-lyrics-displayer), `src/lyric/lyric_matching.cpp`, which is licensed under the Apache License, Version 2.0. The code was rewritten in Rust and changed (duration is a hard constraint, only versions that change the recording count, the album only breaks ties). No source file was copied verbatim, and the original copyright notices of that project continue to apply to the adapted ideas.
 
 You may obtain a copy of the license at <https://www.apache.org/licenses/LICENSE-2.0>. Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+## Vibe Island additions
+
+What this fork adds on top of fly-island. None of it is bundled in the island's installer: the tools under `tools/` download or use these on the owner's PC.
+
+| Component | Used by | License |
+| --- | --- | --- |
+| [OpenDots](https://github.com/CopilotKit/OpenDots) (CopilotKit) | `tools/dots` runs it; `tools/dots/opendots.patch` holds this fork's changes to its code | MIT |
+| [piper-tts / piper1-gpl](https://github.com/OHF-Voice/piper1-gpl) | Jarvis's voice (`tools/jarvis/voces.cmd`, `piper_voz.py`) | GPL-3.0 |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | Jarvis's dictation (`tools/jarvis/whisper_oido.py`) | MIT |
+| [CTranslate2](https://github.com/OpenNMT/CTranslate2) | Pulled in by faster-whisper | MIT |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Pulled in by piper-tts | MIT |
+| Whisper `small` model, converted by Systran (`Systran/faster-whisper-small`) | Jarvis's dictation | MIT |
+| Piper voices `es_AR-daniela-high`, `es_MX-ald-medium`, `es_ES-davefx-medium` (`rhasspy/piper-voices`) | Jarvis's voice | Each voice has its own terms in its MODEL_CARD; not checked one by one. Check them before sharing the voices with anyone. |
+
+`tools/dots/opendots.patch` contains OpenDots code under the MIT License, Copyright (c) CopilotKit; its full text is in the `LICENSE` file of the OpenDots repository.

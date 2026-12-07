@@ -119,9 +119,9 @@ export function onPinMenuAction(handler: (action: string) => void): Promise<() =
 
 /** 弹出系统原生右键菜单（小窗口里 DOM 菜单会被裁掉）。坐标是屏幕物理像素。 */
 export async function openPinMenu(
-  label: string, x: number, y: number, textSelectable: boolean, shadow: boolean, topmost: boolean, english = false,
+  label: string, x: number, y: number, textSelectable: boolean, shadow: boolean, topmost: boolean, locale = "es",
 ): Promise<void> {
-  await invoke("screenshot_pin_menu", { label, x, y, textSelectable, shadow, topmost, english });
+  await invoke("screenshot_pin_menu", { label, x, y, textSelectable, shadow, topmost, locale });
 }
 
 /** 销毁贴图：关闭窗口并删掉临时图片文件。 */

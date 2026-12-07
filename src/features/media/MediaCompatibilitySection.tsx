@@ -63,6 +63,5 @@ export function MediaCompatibilitySection() {
         ? <NeteasePluginRow key={player.sourceAppId} title={title} message={message} />
         : <SettingsRow key={player.sourceAppId} title={title} description={message} />;
     })}
-    {!diagnostics.players.some((player) => isNetease(player.sourceAppId)) && <NeteasePluginRow title={t.music.plugin.player} />}
   </SettingsGroup>;
 }

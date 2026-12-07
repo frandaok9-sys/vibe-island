@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { useTranslation } from "../../i18n";
 import { clamp } from "../../utils/number";
 import { setMediaVolume } from "./api";
+import { useLiveAudioPeak } from "./audioPeakStore";
 import { useVolumeWheel } from "./useVolumeWheel";
 import { createTrailingThrottle, publishVolumeSync } from "./volumeThrottle";
 import "./MusicWaveButton.css";
@@ -141,8 +142,10 @@ export function MusicWaveButton({
     };
   }, [shouldAnimate]);
 
+  // The fast meter's level while it runs, else the media state's.
+  const livePeak = useLiveAudioPeak();
   const liftedPeak = isPlaying
-    ? clamp(Math.log1p(clamp(audioPeak, 0, 1) * 150) / Math.log1p(150), 0, 1)
+    ? clamp(Math.log1p(clamp(livePeak ?? audioPeak, 0, 1) * 150) / Math.log1p(150), 0, 1)
     : 0;
   const barScales = [0.34, 0.72, 0.48, 0.86, 0.42].map((bar, index) => {
     const floor = isAvailable ? 0.22 : 0.12;

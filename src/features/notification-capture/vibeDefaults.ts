@@ -17,9 +17,12 @@ const CHINA_SOURCE_KEYS = ["fly-island-qq-notifications-enabled", "fly-island-we
  * shop-only filter v1 put on Chrome and Phone Link is lifted. Windows still asks for access.
  */
 export async function captureNoticesOnce(): Promise<void> {
-  if (readString(VIBE_CAPTURE_KEY) === "1" || !writeString(VIBE_CAPTURE_KEY, "1")) return;
+  if (readString(VIBE_CAPTURE_KEY) === "1") return;
   for (const key of CHINA_SOURCE_KEYS) writeString(key, "false");
-  if (!isTauri()) return;
+  if (!isTauri()) {
+    writeString(VIBE_CAPTURE_KEY, "1");
+    return;
+  }
   try {
     const [config, entries] = await Promise.all([getCaptureConfig(), listAppEntries()]);
     const wanted = [...new Set(["Chrome", PHONE_LINK_ID, WHATSAPP_DESKTOP_ID, ...entries.map(({ appId }) => appId).filter(isCapturedApp)])];
@@ -27,6 +30,8 @@ export async function captureNoticesOnce(): Promise<void> {
     const known = (appId: string) => apps.some((rule) => rule.appId.toLowerCase() === appId.toLowerCase());
     const added = wanted.filter((appId) => !known(appId)).map((appId): AppRule => ({ appId, capture: true, keywords: [] }));
     await setCaptureConfig({ ...config, enabled: true, apps: [...apps, ...added] });
+    // Marked only once it took: a failed start (the engine not ready yet) tries again next launch.
+    writeString(VIBE_CAPTURE_KEY, "1");
   } catch (error) {
     console.error("Failed to turn on notification capture", error);
   }

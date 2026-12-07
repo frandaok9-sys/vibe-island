@@ -5,8 +5,9 @@ import { SettingsGroup } from "../../components/settings/SettingsGroup";
 import { SettingsLinkButton } from "../../components/settings/SettingsLinkButton";
 import { SettingsRow } from "../../components/settings/SettingsRow";
 import { useTranslation } from "../../i18n";
+import { PLUGIN_GUIDE_URL } from "../../features/updater/projectLinks";
 
-const SPEC_URL = "https://github.com/flyl1u/fly-island/blob/main/docs/plugins/README.md";
+const SPEC_URL = PLUGIN_GUIDE_URL;
 
 /** The public plugin development guide, below the market. */
 export function PluginDevelopmentPage() {

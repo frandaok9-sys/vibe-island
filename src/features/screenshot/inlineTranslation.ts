@@ -8,7 +8,7 @@ export type TextLayout = { fontSize: number; lineHeight: number; lines: string[]
 
 const SYSTEM_UI_FONT = '"Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif';
 
-type DetectedLang = "zh" | "en" | "ja" | "ko" | "ru" | "ar" | "th" | "hi" | "he" | null;
+type DetectedLang = "zh" | "en" | "es" | "ja" | "ko" | "ru" | "ar" | "th" | "hi" | "he" | null;
 
 function isHan(code: number): boolean {
   return (
@@ -78,8 +78,34 @@ export function detectPrimaryLanguage(text: string): DetectedLang {
   if (thai > 0 && thai >= latinWeight) return "th";
   if (devanagari > 0 && devanagari >= latinWeight) return "hi";
   if (hebrew > 0 && hebrew >= latinWeight) return "he";
-  if (latinWords > 0) return "en";
+  if (latinWords > 0) return readsAsSpanish(text) ? "es" : "en";
   return null;
+}
+
+// The island's own language and the one its writing is translated into; the native side
+// (translation/direction.rs) holds the same pair and the fuller word lists.
+const HOME = "es";
+const AWAY = "en";
+const SPANISH_WORDS = new Set([
+  "el", "los", "las", "del", "y", "pero", "muy", "también", "está", "están", "qué", "cómo", "porque",
+  "hasta", "desde", "yo", "nos", "este", "esta", "esto", "para", "por", "más", "cuando", "donde", "hay",
+  "ser", "tengo", "tiene", "quiero", "hola", "gracias", "ahora", "bien",
+]);
+const ENGLISH_WORDS = new Set([
+  "the", "of", "and", "to", "in", "is", "that", "it", "for", "with", "on", "this", "are", "was", "you",
+  "be", "at", "by", "have", "not", "or", "from", "but", "they", "an", "we", "can", "will", "your", "if",
+  "what", "how", "my", "do", "does", "there", "which", "when", "hello", "thanks",
+]);
+
+/** Latin text that reads as Spanish rather than English: its common words, ñ, ¿ and ¡. */
+function readsAsSpanish(text: string): boolean {
+  let spanish = 0, english = 0;
+  for (const word of text.toLowerCase().split(/[^\p{L}]+/u)) {
+    if (SPANISH_WORDS.has(word) || word.includes("ñ")) spanish++;
+    else if (ENGLISH_WORDS.has(word)) english++;
+  }
+  spanish += 2 * (text.match(/[¿¡]/g)?.length ?? 0);
+  return spanish > english;
 }
 
 function parseDirection(direction: Direction): [string, string] {
@@ -91,20 +117,17 @@ function parseDirection(direction: Direction): [string, string] {
 }
 
 /**
- * Resolve translation direction from Fly Island's setting:
- * if source is already in the configured target language, flip to English (for Chinese target)
- * or Chinese (for any other target).
+ * The direction for a screenshot, from the translation setting. With both sides on automatic the
+ * native side reads the text and picks. Text already in the language it would be translated
+ * into goes the other way: into Spanish, or into English when Spanish was the target.
  */
 export function resolveInlineTranslationDirection(configured: Direction, sampleText: string): Direction {
   const [source, target] = parseDirection(configured);
-  const effectiveTarget =
-    target !== "auto" ? target : source === "zh-CN" || source === "zh-TW" ? "en" : "zh-CN";
-  const targetIsChinese = effectiveTarget === "zh-CN" || effectiveTarget === "zh-TW";
+  if (source === "auto" && target === "auto") return "auto";
+  const effectiveTarget = target !== "auto" ? target : source === HOME ? AWAY : HOME;
   const primary = detectPrimaryLanguage(sampleText);
-
-  if (targetIsChinese && primary === "zh") return "auto/en";
-  if (!targetIsChinese && primary !== null && primary === effectiveTarget) return "auto/zh-CN";
-  if (source === "auto" && target === "auto") return "auto/zh-CN";
+  const targetLanguage = effectiveTarget.startsWith("zh") ? "zh" : effectiveTarget;
+  if (primary !== null && primary === targetLanguage) return effectiveTarget === HOME ? `auto/${AWAY}` : `auto/${HOME}`;
   return configured;
 }
 

@@ -1,5 +1,4 @@
-/** Public pages linked from Settings → About. */
+/** fly-island, the project Vibe Island is built on: the credit in Settings → About links to it. */
 export const PROJECT_REPO_URL = "https://github.com/flyl1u/fly-island";
-export const PROJECT_AUTHOR_URL = "https://flyliu.org";
-/** The WeChat group's code, kept on the website: WeChat replaces it every week. */
-export const COMMUNITY_GROUP_QR_URL = "https://island.flyliu.org/community/wechat-group.jpg";
+/** The plugin guide in Vibe Island's own repository. */
+export const PLUGIN_GUIDE_URL = "https://github.com/frandaok9-sys/vibe-island/blob/vibe/docs/plugins/README.md";

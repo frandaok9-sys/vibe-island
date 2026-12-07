@@ -38,6 +38,10 @@ const FRAME_HOST: &str = "ApplicationFrameHost";
 pub(super) struct ParkedRecord {
     pub(super) window: isize,
     pub(super) process: u32,
+    /// When that process started (win32::process_times), 0 when unknown. After a restart of
+    /// Windows the same window and process numbers can belong to another program.
+    #[serde(default)]
+    pub(super) started: u64,
     pub(super) placement: SavedPlacement,
 }
 
@@ -75,17 +79,26 @@ fn still_put_away(record: &ParkedRecord) -> bool {
     let window = window_handle(record.window);
     window_park::exists(window)
         && win32::process::window_process_id(window) == record.process
+        && (record.started == 0 || win32::process_times::start_time(record.process) == Some(record.started))
         && !win32::window::is_visible(window)
 }
 
 fn save(records: &[ParkedRecord]) {
     let Some(file) = FILE.get() else { return };
-    if let Ok(json) = serde_json::to_vec(records) {
+    let written = serde_json::to_vec(records).map_err(|error| error.to_string()).and_then(|json| {
         if let Some(dir) = file.parent() {
             let _ = fs::create_dir_all(dir);
         }
-        let _ = fs::write(file, json);
+        fs::write(file, json).map_err(|error| error.to_string())
+    });
+    // Without the file a hidden window is only given back while this run lasts.
+    if let Err(error) = written {
+        eprintln!("failed to save the windows put away: {error}");
     }
+}
+
+fn saved_records() -> Vec<ParkedRecord> {
+    parked().iter().map(|item| item.record).collect()
 }
 
 /// Saves the list and tells the island.
@@ -155,20 +168,31 @@ pub(super) fn window_icon(window: HWND) -> Option<String> {
 /// screen (an app running as administrator) or the island is full.
 pub(super) fn put_away(app: &AppHandle, window: HWND, placement: SavedPlacement, icon: Option<String>) -> bool {
     thread::sleep(SETTLE);
-    if is_full() || !window_park::hide(window) {
-        return false;
-    }
-    // A snap or a maximize that lands after the hide shows the window again.
-    thread::sleep(SETTLE * 2);
-    if win32::window::is_visible(window) && !window_park::hide(window) {
+    if is_full() {
         return false;
     }
     let process = win32::process::window_process_id(window);
+    let started = win32::process_times::start_time(process).unwrap_or(0);
+    let record = ParkedRecord { window: window.0 as isize, process, started, placement };
+    // On disk before it leaves the screen: an island that ends in the next moments still
+    // gives the window back when it starts again.
+    let mut pending = saved_records();
+    pending.push(record);
+    save(&pending);
+    let hidden = window_park::hide(window) && {
+        // A snap or a maximize that lands after the hide shows the window again.
+        thread::sleep(SETTLE * 2);
+        !win32::window::is_visible(window) || window_park::hide(window)
+    };
+    if !hidden {
+        save(&saved_records());
+        return false;
+    }
     let title = win32::window::window_text(window, 256);
     let path = win32::process::image_path(process);
     let app_name = program_name(path.as_deref(), &title);
     parked().push(Parked {
-        record: ParkedRecord { window: window.0 as isize, process, placement },
+        record,
         title,
         app: app_name,
         icon,

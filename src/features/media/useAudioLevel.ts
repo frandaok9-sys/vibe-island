@@ -1,11 +1,12 @@
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { getAudioLevel, type MediaPlaybackStatus, type MediaState } from "./api";
 import { isIslandMoving } from "../../lib/islandMotion";
+import { getLiveAudioPeak, setLiveAudioPeak } from "./audioPeakStore";
 import { AUDIO_ACTIVE_THRESHOLD } from "./mediaState";
 
 export type MediaPlaybackIntent = { status: MediaPlaybackStatus; expiresAt: number };
 
-/** Polls the output audio level every 500ms while `enabled` and folds it into the media state for the waveform. */
+/** Polls the output audio level every 500ms while `enabled`, for the waveform (audioPeakStore.ts). */
 export function useAudioLevel(
   setMediaState: Dispatch<SetStateAction<MediaState>>,
   mediaPlaybackIntent: RefObject<MediaPlaybackIntent | null>,
@@ -34,49 +35,22 @@ export function useAudioLevel(
           return;
         }
 
-        setMediaState((currentState) => {
-          const intent = mediaPlaybackIntent.current;
-          const isPauseIntent =
-            intent &&
-            Date.now() < intent.expiresAt &&
-            intent.status === "paused";
+        const intent = mediaPlaybackIntent.current;
+        const pausing = Boolean(intent && Date.now() < intent.expiresAt && intent.status === "paused");
+        const decayedPeak = (getLiveAudioPeak() ?? 0) * 0.82;
+        const nextPeak = audioLevel.active ? Math.max(decayedPeak, audioLevel.peak) : decayedPeak;
+        const audioActive = !pausing && (audioLevel.active || nextPeak > AUDIO_ACTIVE_THRESHOLD * 1.5);
+        // The level goes to its own store: in the media state it re-rendered the island twice a second.
+        setLiveAudioPeak(audioActive ? nextPeak : 0);
 
-          if (currentState.playbackStatus === "paused" || isPauseIntent) {
-            if (
-              currentState.playbackStatus === "paused" &&
-              !currentState.audioActive &&
-              currentState.audioPeak === 0
-            ) {
+        setMediaState((currentState) => {
+          if (currentState.playbackStatus === "paused" || pausing) {
+            if (currentState.playbackStatus === "paused" && !currentState.audioActive && currentState.audioPeak === 0) {
               return currentState;
             }
-            return {
-              ...currentState,
-              audioActive: false,
-              audioPeak: 0,
-              playbackStatus: "paused",
-            };
+            return { ...currentState, audioActive: false, audioPeak: 0, playbackStatus: "paused" };
           }
-
-          const decayedPeak = currentState.audioPeak * 0.82;
-          const nextPeak = audioLevel.active
-            ? Math.max(decayedPeak, audioLevel.peak)
-            : decayedPeak;
-          const audioActive =
-            (audioLevel.active || nextPeak > AUDIO_ACTIVE_THRESHOLD * 1.5);
-          const audioPeak = audioActive ? nextPeak : 0;
-
-          if (
-            currentState.audioActive === audioActive &&
-            currentState.audioPeak === audioPeak
-          ) {
-            return currentState;
-          }
-
-          return {
-            ...currentState,
-            audioActive,
-            audioPeak,
-          };
+          return currentState.audioActive === audioActive ? currentState : { ...currentState, audioActive };
         });
       } catch (error) {
         console.error("Failed to read audio level", error);
@@ -99,6 +73,7 @@ export function useAudioLevel(
 
     return () => {
       didCancel = true;
+      setLiveAudioPeak(null);
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibility);
     };

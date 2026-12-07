@@ -206,7 +206,7 @@ const ko: Translations = {
   translator: {
     label: "빠른 번역",
     title: "빠른 번역",
-    subtitle: "중국어 / 영어",
+    subtitle: "스페인어 / 영어",
     settings: "번역 설정",
     closeLabel: "번역 창 닫기",
     credentialHint: "키는 이 PC의 Windows 자격 증명 관리자에만 서비스당 하나씩 저장됩니다.",
@@ -244,7 +244,7 @@ const ko: Translations = {
     enZh: "영어 → 중국어",
     chinese: "중국어",
     english: "영어",
-    bilingual: "중국어 / 영어",
+    bilingual: "스페인어 / 영어",
     source: "소스",
     placeholder: "텍스트를 입력하거나 Tab을 눌러 최신 클립보드 텍스트를 붙여넣으세요.",
     paste: "최신 클립보드 텍스트 붙여넣기",

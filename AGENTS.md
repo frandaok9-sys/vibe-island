@@ -1,5 +1,7 @@
 # AGENTS.md
 
+> **Vibe Island** — this repository is a personal fork of fly-island. What the fork changes, and its tools under `tools/`, are in [VIBE-ISLAND.md](VIBE-ISLAND.md); the rules that differ from the ones below are in [CLAUDE.md](CLAUDE.md). The product is called **Vibe Island** wherever a person reads it; the compatibility names (`fly-island-*` storage keys, Tauri command names, `com.flyisland.app`, `fly-island.exe`, the "Fly Island" startup entry) stay as they are.
+
 本文件是仓库的总规则，面向在本仓库工作的 AI 编程代理和协作者。规则按目录就近生效：
 
 - 修改 `src/` 时还须遵守 [src/AGENTS.md](src/AGENTS.md)（前端规则）。

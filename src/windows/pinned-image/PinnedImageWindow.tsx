@@ -264,7 +264,7 @@ export function PinnedImageWindow() {
     event.preventDefault();
     setMenu(null);
     // 系统原生菜单在窗口外弹出，小图也不会被裁；坐标要用屏幕物理像素。
-    void openPinMenu(label, event.screenX, event.screenY, textVisible, shadowOn, topmost, localeTag.startsWith("en")).catch(() => {});
+    void openPinMenu(label, event.screenX, event.screenY, textVisible, shadowOn, topmost, localeTag).catch((error: unknown) => console.error("Failed to open the pinned image menu", error));
   };
 
   return (

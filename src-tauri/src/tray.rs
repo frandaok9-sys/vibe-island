@@ -18,7 +18,6 @@ use visibility::Visibility;
 const TRAY_ID: &str = "fly-island";
 // Mirrored in src/windows/settings/api.ts.
 const VISIBILITY_EVENT: &str = "tray-visibility-changed";
-const CHECK_UPDATES_EVENT: &str = "tray-check-updates";
 const SYNC_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[derive(Clone, Copy)]
@@ -31,7 +30,9 @@ impl Language {
             "es" => Self::Spanish,
             "ja" => Self::Japanese,
             "ko" => Self::Korean,
-            _ => Self::Chinese,
+            locale if locale.starts_with("zh") => Self::Chinese,
+            // The island speaks Spanish until told otherwise.
+            _ => Self::Spanish,
         }
     }
 }
@@ -40,7 +41,6 @@ impl Language {
 struct Labels {
     toggle: &'static str,
     settings: &'static str,
-    updates: &'static str,
     hide_icon: &'static str,
     quit: &'static str,
 }
@@ -50,23 +50,23 @@ fn labels(language: Language, island_visible: bool) -> Labels {
     match language {
         Language::Chinese => Labels {
             toggle: if island_visible { "隐藏岛屿" } else { "显示岛屿" },
-            settings: "设置", updates: "检查更新", hide_icon: "隐藏托盘图标", quit: "退出",
+            settings: "设置", hide_icon: "隐藏托盘图标", quit: "退出",
         },
         Language::Spanish => Labels {
             toggle: if island_visible { "Ocultar isla" } else { "Mostrar isla" },
-            settings: "Ajustes", updates: "Buscar actualizaciones", hide_icon: "Ocultar icono de la bandeja", quit: "Salir",
+            settings: "Ajustes", hide_icon: "Ocultar icono de la bandeja", quit: "Salir",
         },
         Language::Japanese => Labels {
             toggle: if island_visible { "アイランドを隠す" } else { "アイランドを表示" },
-            settings: "設定", updates: "更新を確認", hide_icon: "トレイアイコンを隠す", quit: "終了",
+            settings: "設定", hide_icon: "トレイアイコンを隠す", quit: "終了",
         },
         Language::Korean => Labels {
             toggle: if island_visible { "아일랜드 숨기기" } else { "아일랜드 표시" },
-            settings: "설정", updates: "업데이트 확인", hide_icon: "트레이 아이콘 숨기기", quit: "종료",
+            settings: "설정", hide_icon: "트레이 아이콘 숨기기", quit: "종료",
         },
         Language::English => Labels {
             toggle: if island_visible { "Hide Island" } else { "Show Island" },
-            settings: "Settings", updates: "Check for updates", hide_icon: "Hide tray icon", quit: "Quit",
+            settings: "Settings", hide_icon: "Hide tray icon", quit: "Quit",
         },
     }
 }
@@ -74,7 +74,6 @@ fn labels(language: Language, island_visible: bool) -> Labels {
 struct TrayMenu {
     toggle: MenuItem<Wry>,
     settings: MenuItem<Wry>,
-    updates: MenuItem<Wry>,
     hide_icon: MenuItem<Wry>,
     quit: MenuItem<Wry>,
     state: Mutex<TrayState>,
@@ -107,16 +106,15 @@ fn refresh(app: &AppHandle) {
 }
 
 pub(crate) fn build_tray(app: &App) -> tauri::Result<()> {
-    let text = labels(Language::Chinese, true);
+    let text = labels(Language::Spanish, true);
     let toggle = MenuItem::with_id(app, "toggle", text.toggle, true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", text.settings, true, None::<&str>)?;
-    let updates = MenuItem::with_id(app, "updates", text.updates, true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let hide_icon = MenuItem::with_id(app, "hide-icon", text.hide_icon, true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", text.quit, true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&toggle, &settings, &updates, &separator, &hide_icon, &quit])?;
-    app.manage(TrayMenu { toggle, settings, updates, hide_icon, quit, state: Mutex::new(TrayState {
-        language: Language::Chinese, shown: true, visibility: Visibility::default(),
+    let menu = Menu::with_items(app, &[&toggle, &settings, &separator, &hide_icon, &quit])?;
+    app.manage(TrayMenu { toggle, settings, hide_icon, quit, state: Mutex::new(TrayState {
+        language: Language::Spanish, shown: true, visibility: Visibility::default(),
     }) });
 
     let mut tray = TrayIconBuilder::with_id(TRAY_ID)
@@ -137,7 +135,6 @@ pub(crate) fn build_tray(app: &App) -> tauri::Result<()> {
                     eprintln!("failed to open settings: {error}");
                 }
             }
-            "updates" => { let _ = app.emit_to(island::WINDOW_LABEL, CHECK_UPDATES_EVENT, ()); }
             "hide-icon" => {
                 if let Err(error) = update_visibility(app, Some(false)) { eprintln!("failed to hide tray icon: {error}"); }
             }
@@ -209,7 +206,7 @@ pub async fn set_tray_language(app: AppHandle, language: String) -> Result<(), S
         let language = Language::from_locale(&language);
         let visible = island_visible(app);
         let text = labels(language, visible);
-        for (item, label) in [(&menu.toggle, text.toggle), (&menu.settings, text.settings), (&menu.updates, text.updates), (&menu.hide_icon, text.hide_icon), (&menu.quit, text.quit)] {
+        for (item, label) in [(&menu.toggle, text.toggle), (&menu.settings, text.settings), (&menu.hide_icon, text.hide_icon), (&menu.quit, text.quit)] {
             item.set_text(label).map_err(|error| error.to_string())?;
         }
         state.language = language;
@@ -248,11 +245,11 @@ mod tests {
     #[test]
     fn the_menu_follows_the_interface_language() {
         assert_eq!(labels(Language::from_locale("zh-CN"), true), Labels {
-            toggle: "隐藏岛屿", settings: "设置", updates: "检查更新", hide_icon: "隐藏托盘图标", quit: "退出",
+            toggle: "隐藏岛屿", settings: "设置", hide_icon: "隐藏托盘图标", quit: "退出",
         });
         assert_eq!(labels(Language::from_locale("en"), false), Labels {
-            toggle: "Show Island", settings: "Settings", updates: "Check for updates", hide_icon: "Hide tray icon", quit: "Quit",
+            toggle: "Show Island", settings: "Settings", hide_icon: "Hide tray icon", quit: "Quit",
         });
-        assert_eq!(labels(Language::from_locale("unsupported"), true).settings, "设置");
+        assert_eq!(labels(Language::from_locale("unsupported"), true).settings, "Ajustes");
     }
 }

@@ -2,7 +2,8 @@
 name = "fly-island"
 version = "3.6.4"
 description = "A compact floating island shell for Windows."
-authors = ["you"]
+authors = ["frandaok9-sys", "flyliu and the fly-island contributors"]
+license = "GPL-3.0-only"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

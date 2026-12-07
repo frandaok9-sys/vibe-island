@@ -306,13 +306,10 @@ mod tests {
     }
 
     #[test]
-    fn packages_try_the_manifest_address_first_then_each_mirror() {
+    fn packages_use_the_manifest_address_alone_while_mirrors_are_off() {
         let url = Url::parse("https://github.com/o/r/releases/download/v1/app-setup.exe").expect("url");
         let candidates: Vec<String> = package_urls(&url).iter().map(ToString::to_string).collect();
-        let expected: Vec<String> = std::iter::once(url.to_string())
-            .chain(github_sources::SITES.iter().map(|site| format!("{site}{url}")))
-            .collect();
-        assert_eq!(candidates, expected);
+        assert_eq!(candidates, [url.to_string()]);
     }
 
     #[test]

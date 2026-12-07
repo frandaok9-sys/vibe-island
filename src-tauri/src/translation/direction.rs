@@ -1,22 +1,31 @@
-//! Which way "auto" translates: into English when the text is mostly Chinese, into
-//! Chinese otherwise. A few Chinese characters in an English text (a name, a quoted
-//! term) must not flip it, or the text is "translated" into the language it is
-//! already in and comes back unchanged.
+//! Which way "auto" translates. The island speaks Spanish: a text that already reads as
+//! Spanish goes to English, and anything else comes into Spanish. A few foreign words in
+//! a Spanish text (a name, a quoted term) must not flip it, or the text is "translated"
+//! into the language it is already in and comes back unchanged.
+
+/// The owner's language, and the one their own writing is translated into.
+pub(super) const HOME: &str = "es";
+pub(super) const AWAY: &str = "en";
 
 pub(super) fn languages(direction: &str, text: &str) -> Option<(&'static str, &'static str)> {
     if let Some((source, target)) = direction.split_once('/') {
         let source = if source == "auto" { "auto" } else { language(source)?.0 };
         let target = match target {
             "auto" if source == "auto" => return languages("auto", text),
-            "auto" if matches!(source, "zh-CN" | "zh-TW") => "en",
-            "auto" => "zh-CN",
+            "auto" if source == HOME => AWAY,
+            "auto" => HOME,
             _ => language(target)?.0,
         };
         return Some((source, target));
     }
     Some(match direction {
-        "auto" if auto_target(text) == "en" => ("zh-CN", "en"),
-        "auto" | "en-zh" => ("en", "zh-CN"),
+        "auto" => match guess(text) {
+            Some(Guess::Home) => (HOME, AWAY),
+            Some(Guess::Away) => (AWAY, HOME),
+            // Another language, or too little to tell: the service detects it.
+            None => ("auto", HOME),
+        },
+        "en-zh" => ("en", "zh-CN"),
         "zh-en" => ("zh-CN", "en"),
         "es-en" => ("es", "en"),
         "en-es" => ("en", "es"),
@@ -46,64 +55,79 @@ fn language(code: &str) -> Option<(&'static str, &'static str)> {
     LANGUAGES.into_iter().find(|(id, _)| *id == code)
 }
 
-/// Chinese characters carry about as much as 1.5 English words, so a text counts as
-/// Chinese once it has at least this many Chinese characters per Latin word.
-const HAN_PER_WORD: f64 = 1.5;
+#[derive(Debug, PartialEq)]
+pub(super) enum Guess {
+    Home,
+    Away,
+}
 
-/// The language "auto" translates `text` into: "en" or "zh".
-pub(super) fn auto_target(text: &str) -> &'static str {
-    let (han, words) = count_scripts(text);
-    let is_chinese = if han == 0 && words == 0 {
-        // Only code, links, numbers or punctuation: any Chinese at all decides it.
-        text.chars().any(is_han)
+/// Words that all but settle it: they are common in Spanish and are not English words.
+const SPANISH_SURE: [&str; 34] = [
+    "el", "los", "las", "del", "y", "pero", "muy", "también", "está", "están", "qué", "cómo",
+    "porque", "hasta", "desde", "yo", "nos", "este", "esta", "esto", "para", "por", "más",
+    "cuando", "donde", "hay", "ser", "tengo", "tiene", "quiero", "hola", "gracias", "ahora", "bien",
+];
+/// Common in Spanish, and shared with French, Italian or Portuguese.
+const SPANISH_SHARED: [&str; 20] = [
+    "de", "la", "que", "en", "un", "una", "es", "se", "lo", "su", "al", "con", "como", "sin",
+    "sobre", "entre", "mi", "tu", "le", "ya",
+];
+const ENGLISH: [&str; 40] = [
+    "the", "of", "and", "to", "in", "is", "that", "it", "for", "with", "on", "this", "are",
+    "was", "you", "be", "at", "by", "have", "not", "or", "from", "but", "they", "an", "we",
+    "can", "will", "your", "if", "what", "how", "my", "do", "does", "there", "which", "when",
+    "hello", "thanks",
+];
+
+/// Whether the prose of `text` reads as Spanish, as English, or as neither. Code in
+/// backticks, links and email addresses are left out: they stay as they are in any language.
+pub(super) fn guess(text: &str) -> Option<Guess> {
+    let (mut spanish, mut english, mut sure) = (0, 0, false);
+    for word in prose_words(text) {
+        if SPANISH_SURE.contains(&word.as_str()) {
+            spanish += 2;
+            sure = true;
+        } else if SPANISH_SHARED.contains(&word.as_str()) {
+            spanish += 1;
+        } else if ENGLISH.contains(&word.as_str()) {
+            english += 2;
+        }
+        // Only Spanish writes these.
+        if word.contains('ñ') {
+            spanish += 2;
+            sure = true;
+        }
+    }
+    let marks = text.chars().filter(|ch| matches!(ch, '¿' | '¡')).count();
+    spanish += 3 * marks;
+    // Shared words alone ("le", "la", "de") are not enough: French and Italian have them too.
+    if (sure || marks > 0) && spanish > english {
+        Some(Guess::Home)
+    } else if english >= 2 && english > spanish {
+        Some(Guess::Away)
     } else {
-        han as f64 >= words as f64 * HAN_PER_WORD
-    };
-    if is_chinese {
-        "en"
-    } else {
-        "zh"
+        None
     }
 }
 
-/// Chinese characters and Latin words in the prose of `text`, leaving out code in
-/// backticks, links and email addresses, which stay as they are in any language.
-fn count_scripts(text: &str) -> (usize, usize) {
+fn prose_words(text: &str) -> Vec<String> {
     let mut prose = String::with_capacity(text.len());
     let mut in_code = false;
     for ch in text.chars() {
         if ch == '`' {
             in_code = !in_code;
             prose.push(' ');
-        } else if in_code {
-            continue;
-        } else if matches!(ch, '\u{3000}'..='\u{303F}' | '\u{FF00}'..='\u{FF0F}' | '\u{FF1A}'..='\u{FF20}') {
-            // Chinese punctuation sits against the next word without a space; split
-            // there so a link after "：" does not take the Chinese before it along.
-            prose.push(' ');
-        } else {
+        } else if !in_code {
             prose.push(ch);
         }
     }
-
-    let (mut han, mut words) = (0, 0);
-    for token in prose.split_whitespace().filter(|token| !is_link_or_address(token)) {
-        let mut in_word = false;
-        for ch in token.chars() {
-            if is_han(ch) {
-                han += 1;
-                in_word = false;
-            } else if is_latin_letter(ch) {
-                if !in_word {
-                    words += 1;
-                }
-                in_word = true;
-            } else {
-                in_word = false;
-            }
-        }
-    }
-    (han, words)
+    prose
+        .split_whitespace()
+        .filter(|token| !is_link_or_address(token))
+        .flat_map(|token| token.split(|ch: char| !ch.is_alphabetic()))
+        .filter(|word| !word.is_empty())
+        .map(str::to_lowercase)
+        .collect()
 }
 
 fn is_link_or_address(token: &str) -> bool {
@@ -115,71 +139,53 @@ fn is_link_or_address(token: &str) -> bool {
             .is_some_and(|(name, domain)| !name.is_empty() && domain.contains('.'))
 }
 
-fn is_latin_letter(ch: char) -> bool {
-    ch.is_ascii_alphabetic() || (ch.is_alphabetic() && ('\u{00C0}'..='\u{024F}').contains(&ch))
-}
-
-fn is_han(ch: char) -> bool {
-    matches!(ch,
-        '\u{3400}'..='\u{4DBF}'   // Extension A
-        | '\u{4E00}'..='\u{9FFF}' // Unified Ideographs
-        | '\u{F900}'..='\u{FAFF}' // Compatibility Ideographs
-        | '\u{20000}'..='\u{2EBEF}')
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{auto_target, languages};
+    use super::{guess, languages, Guess};
 
     #[test]
-    fn fixed_pairs_and_auto_preserve_language_codes() {
+    fn fixed_pairs_preserve_language_codes() {
         assert_eq!(languages("ja-en", "こんにちは"), Some(("ja", "en")));
         assert_eq!(languages("en-ko", "Hello"), Some(("en", "ko")));
         assert_eq!(languages("es-en", "Hola"), Some(("es", "en")));
-        assert_eq!(languages("auto", "今天天气很好"), Some(("zh-CN", "en")));
-        assert_eq!(languages("auto", "Hello"), Some(("en", "zh-CN")));
         assert_eq!(languages("invalid", "Hello"), None);
         assert_eq!(languages("fr/ja", "Bonjour"), Some(("fr", "ja")));
         assert_eq!(languages("auto/uk", "Bonjour"), Some(("auto", "uk")));
-        assert_eq!(languages("zh-TW/auto", "您好"), Some(("zh-TW", "en")));
-        assert_eq!(languages("ja/auto", "こんにちは"), Some(("ja", "zh-CN")));
         assert_eq!(languages("zh-TW/zh-CN", "您好"), Some(("zh-TW", "zh-CN")));
         assert_eq!(languages("xx/en", "Hello"), None);
     }
 
     #[test]
-    fn plain_texts_go_to_the_other_language() {
-        assert_eq!(auto_target("The quick brown fox jumps over the lazy dog."), "zh");
-        assert_eq!(auto_target("今天天气很好，我们去公园散步吧。"), "en");
+    fn auto_brings_other_languages_into_spanish_and_sends_spanish_to_english() {
+        assert_eq!(languages("auto", "The quick brown fox jumps over the lazy dog."), Some(("en", "es")));
+        assert_eq!(languages("auto", "¿Dónde queda la estación de tren?"), Some(("es", "en")));
+        assert_eq!(languages("auto/auto", "Mañana te mando el presupuesto."), Some(("es", "en")));
+        assert_eq!(languages("auto", "今天天气很好"), Some(("auto", "es")));
+        assert_eq!(languages("auto", "Le chat est sur la table."), Some(("auto", "es")));
+        // An automatic target is Spanish, or English when the source is Spanish.
+        assert_eq!(languages("ja/auto", "こんにちは"), Some(("ja", "es")));
+        assert_eq!(languages("es/auto", "Hola"), Some(("es", "en")));
     }
 
     #[test]
-    fn a_long_english_text_with_a_little_chinese_goes_to_chinese() {
-        let text = "Our team met with 张伟 from the Shanghai office to review the quarterly \
-            roadmap. We agreed to ship the new onboarding flow first, then revisit the \
-            pricing page (定价页) once the analytics are in.";
-        assert_eq!(auto_target(text), "zh");
-        assert_eq!(auto_target("Please call me 小明, thanks!"), "zh");
+    fn a_few_foreign_words_do_not_flip_the_text() {
+        let text = "Ayer hablé con el equipo sobre el roadmap del trimestre: primero sale el \
+            onboarding nuevo y después revisamos la pricing page, cuando estén los datos.";
+        assert_eq!(guess(text), Some(Guess::Home));
+        assert_eq!(guess("Please tell Señor Muñoz that the meeting is on Friday."), Some(Guess::Away));
     }
 
     #[test]
-    fn chinese_with_english_terms_goes_to_english() {
-        assert_eq!(auto_target("我在用 React 和 TypeScript 写一个桌面应用。"), "en");
-        assert_eq!(auto_target("这个 bug 只在 production environment 里出现"), "en");
+    fn code_links_and_addresses_do_not_count() {
+        let text = "Mirá `if the value is not in the list` y escribime a the.team@example.com \
+            o en https://docs.example.com/how/to/do/this para el detalle.";
+        assert_eq!(guess(text), Some(Guess::Home));
     }
 
     #[test]
-    fn code_links_numbers_and_addresses_do_not_count() {
-        let text = "请看这个函数 `fn parse_shortcut_binding(shortcut: &str) -> Option<Binding>` \
-            的说明：https://docs.example.com/very/long/english/path?with=query 或者发邮件到 \
-            someone@example.com，版本 3.0.1。";
-        assert_eq!(auto_target(text), "en");
-        assert_eq!(auto_target("See https://例子.cn/文档 for details on the release notes."), "zh");
-    }
-
-    #[test]
-    fn texts_without_words_fall_back_to_any_chinese() {
-        assert_eq!(auto_target("12345 + 67890 = ?"), "zh");
-        assert_eq!(auto_target("`代码` 123"), "en");
+    fn too_little_to_tell_is_left_to_the_service() {
+        assert_eq!(guess("12345 + 67890 = ?"), None);
+        assert_eq!(guess("Vibe Island"), None);
+        assert_eq!(guess("la table"), None);
     }
 }

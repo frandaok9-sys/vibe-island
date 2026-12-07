@@ -101,7 +101,17 @@ pub(super) fn legacy(source: &str, raw: &str) -> String {
         else if raw.contains("Permission denied") || raw.contains("Access is denied") { "access_denied" }
         else if raw.contains("could not start") || raw.contains("failed to initialize") { "initialization_failed" }
         else { "details_omitted" };
-    format!("[legacy] report source={source} reason={reason}")
+    // What the error said: its first line, cut short, with anything that looks private taken
+    // out. The reason alone hid a command that failed every five seconds. A plugin's output
+    // is another program's text and stays out.
+    let detail = (source != "plugin")
+        .then(|| raw.lines().next().unwrap_or_default().trim())
+        .filter(|line| !line.is_empty())
+        .and_then(|line| clean_field("detail", truncate(line, 200)));
+    match detail {
+        Some(detail) => format!("[legacy] report source={source} reason={reason} detail={}", serde_json::Value::String(detail)),
+        None => format!("[legacy] report source={source} reason={reason}"),
+    }
 }
 
 #[cfg(test)]
@@ -116,6 +126,11 @@ mod tests {
         ]);
         assert_eq!(value, r#"[weather] locate lat=37.8 longitude=-122.4 city="San Francisco" path=%USERPROFILE%\AppData\foo.log detail=[redacted]"#);
         assert!(!legacy("plugin", "Clipboard private text, xf=abc").contains("private"));
+        assert_eq!(
+            legacy("main:error", "Failed to read labels Command list_labels not found\n    at stack"),
+            r#"[legacy] report source=main:error reason=details_omitted detail="Failed to read labels Command list_labels not found""#,
+        );
+        assert_eq!(legacy("rust", "request failed: token=PRIVATE"), r#"[legacy] report source=rust reason=details_omitted detail="[redacted]""#);
     }
 
     #[test]

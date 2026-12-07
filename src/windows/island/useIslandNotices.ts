@@ -30,7 +30,7 @@ export function useIslandNotices(settings: IslandSettings, { mode, isTucked, qui
   const telegram = useTelegramNotifications(canPreviewMessages, previewSeconds, true);
   // Kept while the cursor is on it, and counted as showing, so the island neither opens under the
   // cursor nor slides back mid-read; not in game mode, where clicks pass through it.
-  const capturePreview = useNotificationCapture(canPreviewMessages, previewSeconds);
+  const capturePreview = useNotificationCapture(canPreviewMessages, previewSeconds, quiet && !settings.gameShowNotices);
   const latest = useLatestPreview(qqNotifications, wechatReminders, pluginPreview, qqMail, office.preview, telegram.preview, capturePreview);
   const preview = useHeldPreview(latest, !quiet, (held) =>
     held.source !== "telegram" || telegram.snapshot.items.some(({ id }) => id === held.telegramId));

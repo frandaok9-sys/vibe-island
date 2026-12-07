@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { loadSigningEnvironment } from "./release-signing.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const REPO = "flyl1u/fly-island";
+const REPO = "frandaok9-sys/vibe-island";
 const TAG = "plugins-channel";
 const BASE_URL = `https://github.com/${REPO}/releases/download/${TAG}`;
 const OUTPUT = join(ROOT, "artifacts", "plugins");

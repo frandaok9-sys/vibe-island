@@ -206,7 +206,7 @@ const ja: Translations = {
   translator: {
     label: "クイック翻訳",
     title: "クイック翻訳",
-    subtitle: "中国語 / 英語",
+    subtitle: "スペイン語 / 英語",
     settings: "翻訳設定",
     closeLabel: "翻訳ウィンドウを閉じる",
     credentialHint: "キーはこの PC 上の Windows Credential Manager にのみ、サービスごとに 1 つずつ保存されます。",
@@ -244,7 +244,7 @@ const ja: Translations = {
     enZh: "英語 → 中国語",
     chinese: "中国語",
     english: "英語",
-    bilingual: "中国語 / 英語",
+    bilingual: "スペイン語 / 英語",
     source: "ソース",
     placeholder: "テキストを入力するか、Tab キーを押して最新のクリップボード テキストを貼り付けます",
     paste: "最新のクリップボードのテキストを貼り付けます",

@@ -10,7 +10,6 @@ export const SETTINGS_OPEN_REQUESTED_EVENT = "settings-open-requested";
 export const OPEN_SETTINGS_PAGE_EVENT = "fly-island-open-settings-page";
 // Mirrors src-tauri/src/tray.rs. Timeout fallback does not emit a saved preference.
 export const TRAY_VISIBILITY_EVENT = "tray-visibility-changed";
-export const TRAY_CHECK_UPDATES_EVENT = "tray-check-updates";
 
 export function setTrayLanguage(language: LocaleCode) {
   return invoke<void>("set_tray_language", { language });
@@ -22,10 +21,6 @@ export function setTrayVisible(visible: boolean) {
 
 export function listenTrayVisibilityChanged(handler: (visible: boolean) => void) {
   return listen<boolean>(TRAY_VISIBILITY_EVENT, (event) => handler(event.payload));
-}
-
-export function listenTrayCheckUpdates(handler: () => void) {
-  return listen(TRAY_CHECK_UPDATES_EVENT, handler);
 }
 
 const isMainWindow = new URLSearchParams(window.location.search).get("window") === null;

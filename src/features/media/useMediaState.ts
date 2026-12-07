@@ -5,6 +5,7 @@ import { AUDIO_ACTIVE_THRESHOLD, DEFAULT_MEDIA_STATE, hasPlayingMediaSession, is
 import { isSameTrack, keptAnchor, steadyAnchor } from "./positionAnchor";
 import { playbackPosition } from "./lyrics/lrc";
 import { advanceClock, clockPosition, hasTimeline, setClockPosition, NO_CLOCK, type TrackClock } from "./trackClock";
+import { getLiveAudioPeak } from "./audioPeakStore";
 import { useAudioLevel } from "./useAudioLevel";
 import { pickMediaSource } from "./pickMediaSource";
 import { useMediaControls, type VolumeIntent } from "./useMediaControls";
@@ -104,8 +105,9 @@ export function useMediaState(enabled: boolean, waveformOnScreen: boolean, wavef
         );
         const audioActive = playbackStatus !== "paused" &&
           (nextMediaState.audioActive || nextPeak > AUDIO_ACTIVE_THRESHOLD);
-        // Off screen, the peak stays as it was: a new one each poll re-rendered the open island.
-        const audioPeak = !audioActive ? 0 : showsLevelRef.current ? nextPeak : currentState.audioPeak;
+        // Off screen, or while the fast meter draws the level itself (audioPeakStore.ts), the
+        // peak stays as it was: a new one each poll re-rendered the open island.
+        const audioPeak = !audioActive ? 0 : showsLevelRef.current && getLiveAudioPeak() === null ? nextPeak : currentState.audioPeak;
 
         const pendingVolume = volumeIntent.current;
         const volume = pendingVolume && now < pendingVolume.expiresAt ? pendingVolume.volume : nextMediaState.volume;

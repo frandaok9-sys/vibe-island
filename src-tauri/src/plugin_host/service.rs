@@ -5,7 +5,9 @@ use tauri::Emitter;
 use super::{download, index_signature, jobs::{self, Job, Jobs, Phase}, manifest::Manifest, packages::{self, IndexEntry}, process::{self, Worker}, protocol::Contributions, storage::{self, Installed, Registry}};
 
 pub const EVENT: &str = "plugins-changed";
-const DEFAULT_INDEX: &str = "https://github.com/flyl1u/fly-island/releases/download/plugins-channel/plugins-index.json";
+/// Vibe Island publishes no plugin catalogue: its plugins are the ones built in and the folders
+/// loaded by hand. Without an index address there is nothing to fetch (`catalog_entries`).
+const DEFAULT_INDEX: &str = "";
 
 #[derive(Clone, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -194,6 +196,7 @@ impl Host {
     }
 
     async fn catalog_entries(&self, url: &str, local: bool) -> Result<Vec<IndexEntry>, String> {
+        if url.is_empty() { return Ok(Vec::new()); }
         let unavailable = |error: download::Failure| self.failure(None, "plugin_index_unavailable", &error.detail);
         let fetched = download::fetch(url, local, packages::INDEX_LIMIT, self.limits, false).await.map_err(unavailable)?;
         // An index that came through a mirror counts only with the release signature; without it

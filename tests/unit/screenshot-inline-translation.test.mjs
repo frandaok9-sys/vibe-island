@@ -7,28 +7,31 @@ import {
   sampleLineColors,
 } from "../../src/features/screenshot/inlineTranslation.ts";
 
-test("detectPrimaryLanguage and resolveInlineTranslationDirection follow Fly Island settings and flip when source matches target", () => {
+test("detectPrimaryLanguage tells scripts apart, and Spanish from English", () => {
   assert.equal(detectPrimaryLanguage("微信电脑端截图"), "zh");
-  assert.equal(detectPrimaryLanguage("Hello world from Fly Island"), "en");
+  assert.equal(detectPrimaryLanguage("Hello world from the island"), "en");
+  assert.equal(detectPrimaryLanguage("Guardá los cambios antes de salir"), "es");
+  assert.equal(detectPrimaryLanguage("¿Seguro?"), "es");
   assert.equal(detectPrimaryLanguage("こんにちは世界"), "ja");
   assert.equal(detectPrimaryLanguage("안녕하세요 세상"), "ko");
+});
 
-  // Default "auto" -> Chinese target for English, flips to English for Chinese
-  assert.equal(resolveInlineTranslationDirection("auto", "Hello world"), "auto/zh-CN");
-  assert.equal(resolveInlineTranslationDirection("auto", "你好世界"), "auto/en");
-  assert.equal(resolveInlineTranslationDirection("auto/auto", "Hello world"), "auto/zh-CN");
-  assert.equal(resolveInlineTranslationDirection("auto/auto", "你好世界"), "auto/en");
-  // Configured Chinese target -> flips to English if source is Chinese
+test("resolveInlineTranslationDirection keeps the setting and turns round when the text is already in the target", () => {
+  // Both sides automatic: the native side reads the text and picks Spanish or English.
+  assert.equal(resolveInlineTranslationDirection("auto", "Hello world"), "auto");
+  assert.equal(resolveInlineTranslationDirection("auto/auto", "你好世界"), "auto");
+  // A Spanish target turns to English for Spanish text, and stays for anything else.
+  assert.equal(resolveInlineTranslationDirection("auto/es", "Save the changes before you leave"), "auto/es");
+  assert.equal(resolveInlineTranslationDirection("auto/es", "Guardá los cambios antes de salir"), "auto/en");
+  // Any other target turns to Spanish when the text is already in it.
+  assert.equal(resolveInlineTranslationDirection("auto/en", "Guardá los cambios antes de salir"), "auto/en");
+  assert.equal(resolveInlineTranslationDirection("auto/en", "Save the changes before you leave"), "auto/es");
   assert.equal(resolveInlineTranslationDirection("en-zh", "Hello world"), "en-zh");
-  assert.equal(resolveInlineTranslationDirection("en-zh", "微信电脑端截图"), "auto/en");
-  assert.equal(resolveInlineTranslationDirection("auto/zh-CN", "微信电脑端截图"), "auto/en");
-  // Configured English target -> flips to Chinese if source is English
-  assert.equal(resolveInlineTranslationDirection("zh-en", "你好世界"), "zh-en");
-  assert.equal(resolveInlineTranslationDirection("zh-en", "Hello world"), "auto/zh-CN");
-  // Configured Japanese/Korean target -> flips to Chinese if source is already that language
-  assert.equal(resolveInlineTranslationDirection("auto/ja", "こんにちは世界"), "auto/zh-CN");
+  assert.equal(resolveInlineTranslationDirection("en-zh", "微信电脑端截图"), "auto/es");
+  assert.equal(resolveInlineTranslationDirection("auto/ja", "こんにちは世界"), "auto/es");
   assert.equal(resolveInlineTranslationDirection("auto/ja", "Hello world"), "auto/ja");
-  assert.equal(resolveInlineTranslationDirection("auto/ko", "안녕하세요"), "auto/zh-CN");
+  // An automatic target after a fixed source is left to the native side.
+  assert.equal(resolveInlineTranslationDirection("ja/auto", "Hello world"), "ja/auto");
 });
 
 test("sampleLineColors picks outside ring background and highest-contrast interior foreground", () => {

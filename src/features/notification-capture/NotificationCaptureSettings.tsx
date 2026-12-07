@@ -24,9 +24,11 @@ export function NotificationCaptureSettings() {
   const [entries, setEntries] = useState<AppEntry[]>([]);
   const [history, setHistory] = useState<Captured[]>([]);
   const reload = () => {
-    void getCaptureConfig().then((c) => { setOriginal(c); setDraft(c); }).catch(() => {});
-    void getNotificationHistory().then(setHistory).catch(() => {});
-    void listAppEntries().then(setEntries).catch(() => {});
+    // A failed read shows in the page: a silent one left it empty and looking switched off.
+    const failed = (reason: unknown) => setError(String(reason));
+    void getCaptureConfig().then((c) => { setOriginal(c); setDraft(c); }).catch(failed);
+    void getNotificationHistory().then(setHistory).catch(failed);
+    void listAppEntries().then(setEntries).catch(failed);
   };
   useEffect(() => {
     reload();
@@ -114,7 +116,7 @@ function CaptureSoundSettings({ mode, onChange }: { mode: string; onChange: (mod
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; if (!f) return; setFileName(f.name);
     const r = new FileReader();
-    r.onload = () => { void importCaptureSound(String(r.result)).then(() => onChange("custom")).catch(() => {}); };
+    r.onload = () => { void importCaptureSound(String(r.result)).then(() => onChange("custom")).catch((error: unknown) => console.error("Failed to import the notice sound", error)); };
     r.readAsDataURL(f);
   };
   const preview = () => {

@@ -28,7 +28,7 @@ pub(crate) const SITES: [&str; 8] = [
 ];
 
 /// The small file the settings panel measures every site with.
-const PROBE_TARGET: &str = "https://github.com/flyl1u/fly-island/releases/latest/download/latest.json";
+const PROBE_TARGET: &str = "https://github.com/robots.txt";
 const PROBE_TIMEOUT: Duration = Duration::from_secs(6);
 const PROBE_USER_AGENT: &str = concat!("Fly-Island-Updater/", env!("CARGO_PKG_VERSION"));
 
@@ -39,7 +39,7 @@ struct Policy {
     site: Option<String>,
 }
 
-static POLICY: RwLock<Policy> = RwLock::new(Policy { enabled: true, site: None });
+static POLICY: RwLock<Policy> = RwLock::new(Policy { enabled: false, site: None });
 
 /// The mirrors in use right now: none when acceleration is off, one when the user picked a site,
 /// otherwise every known site.
