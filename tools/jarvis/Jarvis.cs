@@ -76,7 +76,8 @@ static class Jarvis {
       if (!primero) return 0;
       salir.Reset();
       try {
-        Oido();
+        Relevar();
+        new Thread(Vigia) { IsBackground = true }.Start();
         Piper.Preparar();
         Isla.Voz("", true);
         Log("escuchando: di \"" + C.Palabras[0] + "\"");
@@ -104,29 +105,113 @@ static class Jarvis {
     if (compilado.Status != SpeechRecognitionResultStatus.Success)
       throw new InvalidOperationException("la gramática no compiló (" + compilado.Status + ")");
     try { r.ContinuousRecognitionSession.AutoStopSilenceTimeout = TimeSpan.FromHours(12); } catch { }
+    try { r.Timeouts.InitialSilenceTimeout = TimeSpan.FromHours(12); } catch { }
     return r;
   }
 
-  static void Oido() {
-    oido = CrearOido();
-    oido.ContinuousRecognitionSession.ResultGenerated += (s, e) => AlOir(e.Result);
-    oido.ContinuousRecognitionSession.Completed += (s, e) => {
-      if (pausado) return;
-      Log("el oído se cortó (" + e.Status + "); vuelvo a escuchar");
-      ThreadPool.QueueUserWorkItem(_ => { Thread.Sleep(e.Status == SpeechRecognitionResultStatus.MicrophoneUnavailable ? 10000 : 1500); Reanudar(); });
-    };
-    Winrt.Esperar(oido.ContinuousRecognitionSession.StartAsync());
+  // ---------- relevo de oídos ----------
+  // El reconocedor de Windows (compilación 26300) se queda sordo sin avisar: a veces a los pocos
+  // segundos de arrancar, a veces justo después de detectar voz. Sigue en "Capturing", no da
+  // resultados y su StopAsync no vuelve; un oído recién armado sí oye. Por eso Jarvis no retoma el
+  // mismo oído: tras QuietoMs sin novedades arma uno nuevo, lo prende y recién después suelta el
+  // anterior (conviven SolapeMs, así no queda hueco). Medido el 7/12/2026 con voz real: 6 de 8
+  // "Jarvis" oídos así; el oído único de antes llevaba 29 horas prendido sin oír nada.
+  const int QuietoMs = 3000, SolapeMs = 1200;
+  static readonly object cerrojoOido = new object(), cerrojoResultado = new object();
+  static readonly System.Diagnostics.Stopwatch reloj = System.Diagnostics.Stopwatch.StartNew();
+  static long ultimoSonido, hablaDesde, finDesde, ultimoResultado;
+  static string ultimoTexto = "";
+
+  static void Sono() { Interlocked.Exchange(ref ultimoSonido, reloj.ElapsedMilliseconds); }
+
+  /// <summary>Arma un oído, lo prende y suelta el anterior. Tira si Windows no deja escuchar.</summary>
+  static void Relevar() {
+    var nuevo = CrearOido();
+    try {
+      nuevo.StateChanged += (s, e) => AlCambiar(e.State);
+      nuevo.ContinuousRecognitionSession.ResultGenerated += (s, e) => AlResultado(e.Result);
+      if (!Winrt.Esperar(nuevo.ContinuousRecognitionSession.StartAsync(), 5000)) throw new TimeoutException("el oído no arrancó");
+    } catch { Soltar(nuevo, 0); throw; }
+    var viejo = oido;
+    oido = nuevo;
+    Interlocked.Exchange(ref hablaDesde, 0);
+    Sono();
+    if (viejo != null) Soltar(viejo, SolapeMs);
+  }
+
+  /// <summary>Apaga un oído en segundo plano y sin esperarlo de más: uno sordo no contesta al StopAsync.</summary>
+  static void Soltar(SpeechRecognizer viejo, int enMs) {
+    ThreadPool.QueueUserWorkItem(_ => {
+      if (enMs > 0) Thread.Sleep(enMs);
+      try { Winrt.Esperar(viejo.ContinuousRecognitionSession.StopAsync(), 3000); } catch { }
+      try { viejo.Dispose(); } catch { }
+    });
+  }
+
+  static void AlCambiar(SpeechRecognizerState estado) {
+    Sono();
+    if (estado == SpeechRecognizerState.SpeechDetected) {
+      Interlocked.Exchange(ref finDesde, 0);
+      Interlocked.Exchange(ref hablaDesde, reloj.ElapsedMilliseconds);
+    } else if (estado == SpeechRecognizerState.SoundEnded && Interlocked.Read(ref hablaDesde) != 0) {
+      Interlocked.Exchange(ref finDesde, reloj.ElapsedMilliseconds);
+    }
+  }
+
+  static void AlResultado(SpeechRecognitionResult r) {
+    Sono();
+    Interlocked.Exchange(ref hablaDesde, 0);
+    lock (cerrojoResultado) { // durante el solape los dos oídos pueden dar la misma frase
+      var ahora = reloj.ElapsedMilliseconds;
+      var texto = r.Text ?? "";
+      if (texto != "" && texto == ultimoTexto && ahora - ultimoResultado < 1500) return;
+      ultimoTexto = texto;
+      ultimoResultado = ahora;
+    }
+    AlOir(r);
   }
 
   static void Pausar() {
-    pausado = true;
-    try { Winrt.Esperar(oido.ContinuousRecognitionSession.StopAsync()); } catch { }
+    lock (cerrojoOido) {
+      pausado = true;
+      var viejo = oido;
+      oido = null;
+      if (viejo == null) return;
+      // Si contesta, queda apagado del todo antes de que arranque el dictado; uno sordo se suelta aparte.
+      var apagado = false;
+      try { apagado = Winrt.Esperar(viejo.ContinuousRecognitionSession.StopAsync(), 1500); } catch { }
+      if (!apagado) { Soltar(viejo, 0); return; }
+      try { viejo.Dispose(); } catch { }
+    }
   }
 
   static void Reanudar() {
-    pausado = false;
-    try { Winrt.Esperar(oido.ContinuousRecognitionSession.StartAsync()); }
-    catch (Exception ex) { Log("no pude volver a escuchar: " + ex.Message); }
+    lock (cerrojoOido) {
+      pausado = false;
+      try { Relevar(); }
+      catch (Exception ex) { Log("no pude volver a escuchar: " + ex.Message); Sono(); }
+    }
+  }
+
+  static void Vigia() {
+    var fallas = 0;
+    while (!salir.WaitOne(fallas > 0 ? 10000 : 250)) {
+      if (pausado) continue;
+      var ahora = reloj.ElapsedMilliseconds;
+      var habla = Interlocked.Read(ref hablaDesde);
+      var fin = Interlocked.Read(ref finDesde);
+      // Trabado: detectó voz y no dio ningún resultado, ni siquiera un descarte.
+      var trabado = habla != 0 && ((fin != 0 && ahora - fin > 2000) || ahora - habla > 6000);
+      if (!trabado && ahora - Interlocked.Read(ref ultimoSonido) < QuietoMs) continue;
+      lock (cerrojoOido) {
+        if (pausado) continue;
+        try { Relevar(); fallas = 0; }
+        catch (Exception ex) {
+          if (fallas++ == 0) Log("no pude armar un oído nuevo (" + ex.Message + "); sigo probando");
+          Sono();
+        }
+      }
+    }
   }
 
   public static Intento? Intencion(SpeechRecognitionResult r) {
@@ -213,7 +298,11 @@ static class Jarvis {
     try {
       var r = Winrt.Esperar(dictado.RecognizeAsync());
       Log("dictado: " + r.Status + " \"" + r.Text + "\"");
-      return r.Status == SpeechRecognitionResultStatus.Success ? r.Text : "";
+      if (r.Status == SpeechRecognitionResultStatus.Success) return r.Text;
+      // "Unknown" apenas detecta voz: el servicio de dictado en línea de Windows no contestó.
+      if (r.Status != SpeechRecognitionResultStatus.TimeoutExceeded && r.Status != SpeechRecognitionResultStatus.UserCanceled)
+        Decir("El dictado de Windows falló y no pude tomar tu pregunta. Las frases fijas sí andan, por ejemplo: Jarvis, analizá esto.");
+      return "";
     } catch (Exception ex) {
       if (ex.HResult != unchecked((int)0x80045509)) throw;
       Decir("Para preguntas libres prendé el reconocimiento de voz en línea, en Configuración, Privacidad, Voz. " +

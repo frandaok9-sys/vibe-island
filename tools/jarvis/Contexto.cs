@@ -121,6 +121,15 @@ static class Winrt {
     return op.GetResults();
   }
 
+  /// <summary>Como Esperar, pero se rinde a los `ms`: false si la operación no terminó a tiempo.</summary>
+  public static bool Esperar(IAsyncAction op, int ms) {
+    var listo = new ManualResetEvent(false); // sin using: la operación puede terminar después de rendirse
+    op.Completed = (o, s) => listo.Set();
+    if (!listo.WaitOne(ms)) return false;
+    op.GetResults();
+    return true;
+  }
+
   public static void Esperar(IAsyncAction op) {
     using (var listo = new ManualResetEvent(false)) {
       op.Completed = (o, s) => listo.Set();

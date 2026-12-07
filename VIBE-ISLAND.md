@@ -187,7 +187,7 @@ Cómo está armado, de punta a punta:
 
 | Parte | Qué usa | Internet |
 | --- | --- | --- |
-| **Oído**: espera "Jarvis" | Reconocimiento de voz de Windows con una gramática de pocas frases (es-MX) | No. Nada sale de tu PC mientras espera |
+| **Oído**: espera "Jarvis" | Reconocimiento de voz de Windows con una gramática de pocas frases (es-MX). Ese reconocedor se queda sordo solo a los pocos segundos, así que Jarvis arma un oído nuevo cada 3 segundos de silencio y recién entonces suelta el anterior | No. Nada sale de tu PC mientras espera |
 | **Tu pedido** | Dictado de Windows, recién después de "Jarvis". Sin dictado andan los comandos fijos: "Jarvis, analizá esto", "qué ves", "explicame esto", "resumí esto", "seguí", "llevalo al chat", "callate" | Solo el dictado |
 | **Ojos**, solo si hace falta | Siempre el título de la ventana al frente (pocas palabras). El texto de esa ventana con el OCR de Windows cuando pedís analizar, explicar o resumir. Una captura chica (1280 px) solo si preguntás por la pantalla o una imagen | No |
 | **Cerebro** | Tu Claude por Claude Code (la que trae la app, misma cuenta y plan, sin API aparte). Haiku por defecto; "a fondo" o "pensalo bien" usa Sonnet. Sistema corto, sin MCP ni skills, solo la herramienta Read: así gasta pocos tokens | Sí |
@@ -205,7 +205,7 @@ Primera vez:
    ```
 
 2. Para preguntas libres, prendé **Configuración → Privacidad y seguridad → Voz → Reconocimiento de voz en línea**. Sin eso andan los comandos fijos.
-3. Fijate qué tiene listo y calibrá el oído: con `--oir` decí "Jarvis" un par de veces y mirá la confianza. Si no te toma, bajá `confianza_minima` o agregá en `palabras` cómo lo pronunciás.
+3. Fijate qué tiene listo y calibrá el oído: con `--oir` decí "Jarvis" un par de veces y mirá la confianza. `confianza_minima` arranca en 0 (vale todo lo que Windows no descarta: un "Jarvis" bien dicho puntúa entre 0,01 y 0,86); subila si salta con ruido, o agregá en `palabras` cómo lo pronunciás si no te toma.
 
    ```powershell
    C:\dev\vibe-island\tools\jarvis\jarvis.cmd --estado

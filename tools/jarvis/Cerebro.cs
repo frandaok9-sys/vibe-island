@@ -253,14 +253,15 @@ static class Chat {
 class Config {
   public string[] Palabras = { "Jarvis", "Yarvis", "Sharvis" };
   public string Idioma = "es-MX", Modelo = "haiku", ModeloAFondo = "sonnet", Voz = "", Claude = "";
-  public double Confianza = 0.5;
+  // 0: vale todo lo que Windows no descarta. Un "Jarvis" bien dicho puntúa entre 0,01 y 0,86.
+  public double Confianza = 0;
   public bool Hablar = true, ChatEnviar = false;
   public int MaxTextoPantalla = 3000, Velocidad = 1;
 
   const string Plantilla = @"{
   ""palabras"": [""Jarvis"", ""Yarvis"", ""Sharvis""],
   ""idioma"": ""es-MX"",
-  ""confianza_minima"": 0.5,
+  ""confianza_minima"": 0,
   ""modelo"": ""haiku"",
   ""modelo_a_fondo"": ""sonnet"",
   ""voz"": """",

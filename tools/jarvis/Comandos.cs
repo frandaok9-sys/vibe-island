@@ -80,7 +80,7 @@ static class Comandos {
     Winrt.Esperar(oido.ContinuousRecognitionSession.StartAsync());
     Escribir("Escuchando " + segundos + " s. Decí \"" + Jarvis.C.Palabras[0] + "\" o \"" + Jarvis.C.Palabras[0] + " analizá esto\"...");
     Thread.Sleep(segundos * 1000);
-    try { Winrt.Esperar(oido.ContinuousRecognitionSession.StopAsync()); } catch { }
+    try { Winrt.Esperar(oido.ContinuousRecognitionSession.StopAsync(), 3000); } catch { }
     return 0;
   }
 

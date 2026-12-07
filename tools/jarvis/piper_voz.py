@@ -13,7 +13,7 @@ voces = {}
 
 for linea in sys.stdin:
     try:
-        p = json.loads(linea)
+        p = json.loads(linea.lstrip("\ufeff"))  # .NET antepone un BOM si la consola está en UTF-8
         voz = voces.get(p["modelo"])
         if voz is None:
             voz = voces[p["modelo"]] = PiperVoice.load(p["modelo"])
