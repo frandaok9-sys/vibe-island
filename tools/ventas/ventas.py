@@ -100,7 +100,7 @@ def pesos(valor):
 def isla():
     w = leer(HOME / "webhook.json")
     if not w or not w.get("url") or not w.get("token"):
-        raise Falta("No encuentro el webhook de la isla: cargá el plugin \"Webhook local\" (ver VIBE-ISLAND.md).")
+        raise Falta("No encuentro el webhook de la isla: abrí la isla y prendé el plugin \"Webhook local\" en Ajustes → Plugins.")
     return w["url"].rstrip("/"), w["token"]
 
 

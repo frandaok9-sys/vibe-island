@@ -1,3 +1,4 @@
+mod bundled;
 mod download;
 mod index_signature;
 mod jobs;
@@ -29,6 +30,7 @@ pub fn init(app: &tauri::AppHandle) -> Result<(), String> {
     } else {
         Host::new(root, Some(app.clone()), crate::release_flags::PLUGINS_ENABLED)?
     });
+    host.place_bundled();
     let registry = host.public_snapshot().registry;
     for (id, p) in registry.installed {
         if p.enabled && (!p.development || registry.developer_mode) {

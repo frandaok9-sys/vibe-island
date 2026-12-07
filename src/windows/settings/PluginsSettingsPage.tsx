@@ -45,7 +45,7 @@ function EnabledPluginsSettingsPage({ onOpenSettings }: { onOpenSettings: OpenSe
   const placed = usePlacedPlugins();
   const { locale } = useLocale();
   const pluginLocale = locale === "zh-CN" ? "zh-CN" : "en";
-  const { registry, live } = usePlugins();
+  const { registry, live, builtIn } = usePlugins();
   const [catalog, setCatalog] = useState<PluginIndexEntry[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -90,7 +90,7 @@ function EnabledPluginsSettingsPage({ onOpenSettings }: { onOpenSettings: OpenSe
           <SettingsRow title={p.manifest.name[pluginLocale]} description={`${p.manifest.version} · ${t.status[live[p.manifest.id]?.status ?? "stopped"] ?? ""}`} control={<span className="plugins-settings__actions">
             {target && <SettingsLinkButton ariaLabel={t.market.openSettingsNamed(p.manifest.name[pluginLocale])} onClick={() => onOpenSettings(target)}>{t.openSettings}</SettingsLinkButton>}
             {catalog.some((e) => e.id === p.manifest.id && e.version !== p.manifest.version) && <SettingsLinkButton disabled={disabled} onClick={() => { void perform(() => installPlugin(p.manifest.id)); }}>{t.update}</SettingsLinkButton>}
-            {PLUGINS_ENABLED && <SettingsLinkButton disabled={disabled} onClick={() => { void perform(() => uninstallPlugin(p.manifest.id)); }}>{t.uninstall}</SettingsLinkButton>}
+            {PLUGINS_ENABLED && !builtIn?.includes(p.manifest.id) && <SettingsLinkButton disabled={disabled} onClick={() => { void perform(() => uninstallPlugin(p.manifest.id)); }}>{t.uninstall}</SettingsLinkButton>}
           </span>} />
           {PLUGINS_ENABLED && <SettingsToggleRow title={t.enabled} checked={p.enabled} disabled={disabled} onChange={(enabled) => { void perform(() => setPluginEnabled(p.manifest.id, enabled)); }} />}
           <SettingsRow title={<span className="plugins-settings__permissions"><ShieldCheck size={14} aria-hidden="true" />{t.permissions}</span>}>

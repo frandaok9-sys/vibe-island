@@ -15,7 +15,7 @@ Fork personal de [fly-island](https://github.com/flyl1u/fly-island) (GPL-3.0) ad
 | **Sin actualizador**: la isla se compila desde este repositorio. Las versiones de fly-island instalarían fly-island encima, así que Ajustes → Acerca de y la bandeja ya no ofrecen buscar actualizaciones | `windows/settings/AboutSettingsPage.tsx`, `src-tauri/src/tray.rs` |
 | Espejos chinos de GitHub apagados, sin interruptor: las descargas van directo a GitHub | `src-tauri/src/system/github_sources.rs` |
 | Host de plugins encendido (`plugins: true`) para poder cargar el webhook | `release-features.json` |
-| Plugin nuevo **Webhook local** | `plugins/island-webhook/` |
+| Plugin nuevo **Webhook local**, que viene instalado y prendido: viaja dentro del ejecutable de la isla | `plugins/island-webhook/`, `src-tauri/src/plugin_host/bundled.rs`, `src-tauri/build.rs` |
 | **Isla negra total** (#000), unida al borde de la pantalla con curvas, sin borde blanco | `features/appearance/theme.ts`, `settingsDefaults.ts`, `IslandShell.css` |
 | **Movimiento fluido**: al abrir se estira hacia los lados y después cae, con un pequeño rebote; al cerrar sube y se recoge. El contenido aparece desde un desenfoque | `IslandShell.css` |
 | **Isla más simple**: quedan IA (Claude Code), Música y Avisos. Tareas, Portapapeles, Archivos y Traducción arrancan apagados (se prenden en Ajustes) | `settingsDefaults.ts` (`VIBE_SIMPLE_SETTINGS`), `onboarding/defaults.ts` |
@@ -112,12 +112,14 @@ Ajustes → **AI Agent** → **Instalar / Reparar**. Escribe hooks en `%USERPROF
 
 ## Webhook local (conectores personalizados)
 
-### Activarlo (una sola vez)
+### Ya viene puesto
 
-1. Compilá y copiá el plugin: `plugins\island-webhook\stage.ps1` (lo deja en `%LOCALAPPDATA%\VibeIsland\plugins\island-webhook`).
-2. En la isla: Ajustes → **Plugins** → desplegá **Desarrollador** → prendé **Modo desarrollador**.
-3. En **Carpeta de plugin local** pegá `%LOCALAPPDATA%\VibeIsland\plugins\island-webhook` (ruta completa, por ejemplo `C:\Users\usuario\AppData\Local\VibeIsland\plugins\island-webhook`) → **Cargar** → activalo.
-4. Botón **Enviar aviso de prueba**: tiene que aparecer en la isla.
+El plugin viaja dentro de `fly-island.exe`: al abrir la isla se instala solo en `%APPDATA%\com.flyisland.app\plugins\island-webhook` y queda prendido. No hace falta el modo desarrollador ni copiar nada. Cuando compilás una isla nueva, la primera vez que la abrís reemplaza el plugin por el de esa versión y conserva el puerto, el token y si lo tenías prendido o apagado.
+
+- Para probarlo: Ajustes → **Plugins** → **Webhook local** → **Enviar aviso de prueba**. Tiene que aparecer en la isla.
+- Se apaga con su interruptor; no tiene botón de desinstalar, porque no hay de dónde volver a bajarlo.
+- Si ya lo habías cargado a mano desde `%LOCALAPPDATA%\VibeIsland\plugins\island-webhook`, la isla lo pasa sola a la copia incluida con los mismos ajustes. Esa carpeta vieja ya no se usa y la podés borrar.
+- Para cambiar el plugin, editá `plugins\island-webhook` y volvé a compilar la isla: `src-tauri\build.rs` lo compila y lo mete adentro.
 
 Al arrancar, el plugin escribe `%LOCALAPPDATA%\VibeIsland\webhook.json` con la URL y el token, y deja el comando `island` en `%LOCALAPPDATA%\VibeIsland\bin`. Para usarlo desde cualquier terminal, sumá esa carpeta al PATH de tu usuario:
 

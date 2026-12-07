@@ -35,6 +35,9 @@ const dormir = (ms) => new Promise((listo) => setTimeout(listo, ms));
 const hora = (ruta) => fs.statSync(ruta, { throwIfNoEntry: false })?.mtimeMs ?? null;
 const correr = (programa, args, opciones = {}) => spawnSync(programa, args, { encoding: "utf8", windowsHide: true, ...opciones });
 
+// Si quien lee la salida se va antes (vibe estado | head), el comando sigue hasta terminar.
+process.stdout.on("error", () => {});
+
 /** Lo que se dice va a la pantalla y al registro: al arrancar con Windows no hay pantalla. */
 function decir(texto = "") {
   console.log(texto);

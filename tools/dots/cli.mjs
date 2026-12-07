@@ -119,7 +119,7 @@ async function estado() {
   decir(`Puente a Claude Code   ${puente ? "andando" : "apagado"}   ${PUENTE}/v1`);
   decir(`Claude Code            ${rutaClaude() ?? "no encontrado"}`);
   decir(`Dots (OpenDots)        ${(await vivo(`${DOTS}/api/focus`)) ? "andando" : "apagado"}   ${DOTS}`);
-  decir(`Isla                   ${(await conectada()) ? "conectada" : "cerrada o sin el plugin webhook"}`);
+  decir(`Isla                   ${(await conectada()) ? "conectada" : "cerrada o con el plugin webhook apagado"}`);
   decir(`Carpeta de OpenDots    ${CARPETA}`);
   decir(`Datos y registros      ${carpeta()}`);
 }

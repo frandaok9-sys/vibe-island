@@ -2,7 +2,7 @@ use std::{collections::BTreeMap, path::{Path, PathBuf}, sync::{Arc, Mutex, Poiso
 use serde::Serialize;
 use serde_json::{json, Value};
 use tauri::Emitter;
-use super::{download, index_signature, jobs::{self, Job, Jobs, Phase}, manifest::Manifest, packages::{self, IndexEntry}, process::{self, Worker}, protocol::Contributions, storage::{self, Installed, Registry}};
+use super::{bundled, download, index_signature, jobs::{self, Job, Jobs, Phase}, manifest::Manifest, packages::{self, IndexEntry}, process::{self, Worker}, protocol::Contributions, storage::{self, Installed, Registry}};
 
 pub const EVENT: &str = "plugins-changed";
 /// Vibe Island publishes no plugin catalogue: its plugins are the ones built in and the folders
@@ -15,7 +15,12 @@ pub struct Live { pub status: String, #[serde(flatten)] pub data: Contributions 
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Snapshot { pub registry: Registry, pub live: BTreeMap<String, Live> }
+pub struct Snapshot {
+    pub registry: Registry,
+    pub live: BTreeMap<String, Live>,
+    /// Plugins that travel inside the island: turned off, never uninstalled (bundled.rs).
+    pub built_in: &'static [String],
+}
 
 pub struct Host {
     enabled: bool,
@@ -75,7 +80,24 @@ impl Host {
                 panel.note = Some(note.into());
             }
         }
-        Snapshot { registry, live }
+        Snapshot { registry, live, built_in: bundled::ids() }
+    }
+
+    /// Unpacks the plugins that travel inside the island. A failure is logged and the island
+    /// starts as before, with whatever was installed.
+    pub fn place_bundled(&self) {
+        if !self.enabled || self.approved.is_some() { return; }
+        let mut next = self.snapshot().registry;
+        let mut changed = false;
+        for (package, id) in bundled::packages().iter().zip(bundled::ids()) {
+            match bundled::place(package, &self.root, &mut next) {
+                Ok(placed) => changed |= placed,
+                Err(error) => { self.failure(Some(id), "plugin_install_failed", &error); }
+            }
+        }
+        if changed {
+            if let Err(error) = self.persist(next) { self.failure(None, "plugin_install_failed", &error); }
+        }
     }
 
     pub fn notify(&self) { if let Some(app) = &self.app { let _ = app.emit(EVENT, ()); } }
@@ -357,6 +379,7 @@ impl Host {
         let mut next = self.snapshot().registry;
         let p = next.installed.remove(id).ok_or("Plugin not installed")?;
         if p.development && !self.allows_development() { return Err("Development plugins are disabled".into()); }
+        if !p.development && bundled::ids().iter().any(|built_in| built_in == id) { return Err("plugin_built_in".into()); }
         let expected = self.root.join("plugins").join(id);
         if !p.development && p.directory != expected { return Err("Unsafe plugin installation path".into()); }
         self.stop(id);
